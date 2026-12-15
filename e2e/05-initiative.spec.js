@@ -41,6 +41,24 @@ test.describe('Initiative modal', () => {
     await expect(inputs.first()).toHaveValue('12')
   })
 
+  // issue #85 — setInitiativeOrder passed makeLogEntry the wrong signature (blank log entry)
+  test('CONFIRM ORDER writes a readable initiative log entry', async ({ page }) => {
+    await page.getByText('🎲 ROLL INITIATIVE →').click()
+    await page.getByText('ROLL ALL').click()
+    await page.getByText('CONFIRM ORDER').click()
+    const entry = await page.evaluate(() =>
+      window.__ZUSTAND_BATTLE_STORE__.getState().log.find((e) => e.message?.startsWith('Initiative order set')),
+    )
+    expect(entry).toBeTruthy()
+    expect(entry.type).toBe('system')
+    expect(entry.message).toContain('ISV-2 Trilon')
+    expect(entry.message).toContain('Kaefer Geist')
+    const undefinedEntries = await page.evaluate(() =>
+      window.__ZUSTAND_BATTLE_STORE__.getState().log.filter((e) => !e.message || !e.type).length,
+    )
+    expect(undefinedEntries).toBe(0)
+  })
+
   test('CONFIRM ORDER unblocks NEXT PHASE', async ({ page }) => {
     await page.getByText('🎲 ROLL INITIATIVE →').click()
     await page.getByText('ROLL ALL').click()

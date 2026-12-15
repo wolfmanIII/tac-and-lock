@@ -469,7 +469,10 @@ export const useBattleStore = create((set, get) => {
           const rank = orderedIds.indexOf(sh.id)
           return rank === -1 ? sh : { ...sh, initiative: orderedIds.length - rank }
         }),
-        log: [...s.log, makeLogEntry(get(), 'initiative', `Initiative order set: ${orderedIds.map((id) => get().ships.find((sh) => sh.id === id)?.profile?.name ?? id).join(' → ')}`)],
+        log: [...s.log, makeLogEntry({
+          round: s.round, phase: 'initiative', type: 'system',
+          message: `Initiative order set: ${orderedIds.map((id) => s.ships.find((sh) => sh.id === id)?.profile?.name ?? id).join(' → ')}`,
+        })],
       }))
     }),
 
