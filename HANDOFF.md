@@ -1,6 +1,6 @@
 # TAC & LOCK — Handoff Document
 
-> Stato del progetto al 2026-09-09. Da leggere all'inizio di ogni nuova sessione prima di iniziare.
+> Stato del progetto al 2026-12-15. Da leggere all'inizio di ogni nuova sessione prima di iniziare.
 
 ---
 
@@ -8,11 +8,22 @@
 
 **Versione**: 1.6.1
 
-**Test**: 603 unit test (Vitest, 7 file) — eseguiti in questa sessione, tutti verdi. 236 test E2E
-(Playwright, 11 spec file) — conteggio statico (`grep -c "test("`), non rieseguiti in questa
-sessione (richiedono dev server su :5173, `npm run e2e`).
+**Test**: 622 unit test (Vitest, 7 file) e 246 test E2E (Playwright, 11 spec file) — entrambe
+le suite eseguite in questa sessione, tutte verdi.
 
-**Issue tracker**: nessuna issue aperta. Quarto audit rules-fidelity (2026-09-09, post-v1.6.0)
+**Issue tracker**: nessuna issue aperta. **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
+tutte risolte, non ancora rilasciate (nessun bump versione, nessun push). Bug grave trovato anche
+dopo quattro audit "chiusi": **#79** — `AttackModal`/`DroneAttackModal` usavano
+`if (surface) … else if (internal)`, e ogni Effect ≥ 6 è anche ≥ 3, quindi **nessun attacco apriva
+mai un crit interno** (Improve Critical inerte); gli E2E non lo vedevano perché aprivano il modal
+direttamente. Ora `buildCritChain` concatena surface → internal → EM tramite `payload.queue`.
+Altri gap: #80 trait EM (extra roll interno), #81 Radiator 3° hit Signature +2 mai applicato, #82
+promemoria crit da calore per round (radiatori retratti, radiator 4°/5° hit — `pendingHeatCrits`,
+badge su `ShipBentoCard`, nessun crit automatico perché Power non è tracciata), #83 DM−2 per array
+laser in dispiegamento (`arrayDeployedRound` per weapon slot, default retratto, toggle GM), #84
+doc (Hardened dichiarato non implementato; testo help del cap Commands era sbagliato). Lezione:
+per i flussi a più step i test E2E devono partire dal punto di innesco reale, non aprire il modal
+a metà. Quarto audit rules-fidelity (2026-09-09, post-v1.6.0)
 completamente chiuso — issue #69–78 tutte risolte (6 agenti paralleli, ri-estrazione fresca PDF,
 più un follow-up mirato). Due bug funzionali reali trovati anche dopo tre audit "completamente
 chiusi": #69 (Boarding "-7 o meno" non applicava mai il DM+4 contrattacco, `carryDm` era hardcoded
@@ -139,8 +150,8 @@ mai discusse con l'utente:
   GM-applicato manualmente, non automatico)
 - Ship catalog espanso (`data/shipCatalog.js`)
 - Nuovo giro di audit rules-fidelity se emergono dubbi durante il play-test
-- Rieseguire la suite E2E (non lanciata in questa sessione di bump doc — `npm run e2e`) per
-  confermare i 236 test conteggiati staticamente sono ancora tutti verdi dopo l'audit3
+- Decidere bump versione (1.6.2 / 1.7.0) e push dei commit dell'audit 5; rigenerare
+  `field-manual.pdf` al bump
 
 ---
 
