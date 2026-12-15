@@ -4,7 +4,7 @@ import { pairKey, getCloserBand, getFartherBand, moveBands, computeEndedPursuits
 import { FACTION_COLOR } from '../data/factions.js'
 import { WEAPONS } from '../data/weapons.js'
 import { exportBattle, importBattle } from '../utils/io.js'
-import { rollInitiative, getPdcComputerCap, getHeatCritReasons } from '../utils/combat.js'
+import { rollInitiative, getPdcComputerCap, getHeatCritReasons, ARRAY_PRE_DEPLOYED } from '../utils/combat.js'
 import { buildActionBudget } from '../utils/crew.js'
 import { computeCriticalSeverity, getMaxSeverity } from '../data/criticalHits.js'
 import { roll1D6 } from '../utils/dice.js'
@@ -74,7 +74,8 @@ function shipFromProfile(profile, faction, startBand = 'Long', color = null) {
     evasionDm:          0,  // B3 p.54: result of opposed Pilot check (−1, −2, or +1 for enemy)
     sensors:            { ...profile.sensors },
     computer:           { ...profile.computer },
-    weapons:            profile.weapons.map((w) => ({ ...w, offline: false, destroyed: false })),
+    // arrayDeployedRound: null = laser focal array retracted — the first shot deploys it, DM-2 that round // 2300AD B3 p.53, issue #83
+    weapons:            profile.weapons.map((w) => ({ ...w, offline: false, destroyed: false, arrayDeployedRound: null })),
     software:           [...(profile.software ?? [])],
     signature:          profile.signature ?? 2, // base Signature // 2300AD B3 p.57
     reactionDriveType:  profile.reactionDriveType ?? 'rocket', // rocket/thruster/nuclear — Signature DM while active // 2300AD B3 p.57
@@ -950,6 +951,42 @@ export const useBattleStore = create((set, get) => {
               message: `🔥 ${ship.profile.name}: heat sink exhausted with radiators retracted — double critical hits until they are extended (B3 p.57).`,
             })]
           : s.log,
+      }))
+    }),
+
+    /**
+     * Record that a weapon slot's laser focal array started deploying this round: the
+     * first Gunner check from a retracted array takes DM-2 that round only, then the array
+     * stays deployed. No-op if already deployed (so repeat rolls don't churn undo history).
+     * // 2300AD B3 p.53, issue #83
+     * @param {string} shipId
+     * @param {number} slotIdx — index into ship.weapons[]
+     */
+    markArrayDeployed: wh(
+      (shipId, slotIdx) => get().ships.find((s) => s.id === shipId)?.weapons?.[slotIdx]?.arrayDeployedRound === null,
+      (shipId, slotIdx) => {
+        const { round } = get()
+        set((s) => ({
+          ships: s.ships.map((sh) => sh.id !== shipId ? sh : {
+            ...sh,
+            weapons: sh.weapons.map((w, i) => i === slotIdx ? { ...w, arrayDeployedRound: round } : w),
+          }),
+        }))
+      },
+    ),
+
+    /**
+     * GM toggle: mark every weapon slot's laser array as already deployed before the battle
+     * (deployed = true) or retracted (false). // 2300AD B3 p.53, issue #83
+     * @param {string} shipId
+     * @param {boolean} deployed
+     */
+    setArraysDeployed: wh((shipId) => !!get().ships.find((s) => s.id === shipId), (shipId, deployed) => {
+      set((s) => ({
+        ships: s.ships.map((sh) => sh.id !== shipId ? sh : {
+          ...sh,
+          weapons: sh.weapons.map((w) => ({ ...w, arrayDeployedRound: deployed ? ARRAY_PRE_DEPLOYED : null })),
+        }),
       }))
     }),
 

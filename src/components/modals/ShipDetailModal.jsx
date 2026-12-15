@@ -24,6 +24,7 @@ export function ShipDetailModal({ payload, onClose }) {
   const ships         = useBattleStore((s) => s.ships)
   const rangeBands    = useBattleStore((s) => s.rangeBands)
   const toggleShipFlag = useBattleStore((s) => s.toggleShipFlag)
+  const setArraysDeployed = useBattleStore((s) => s.setArraysDeployed)
   const updateShip      = useBattleStore((s) => s.updateShip)
   const addHazard      = useBattleStore((s) => s.addHazard)
   const removeHazard   = useBattleStore((s) => s.removeHazard)
@@ -163,6 +164,31 @@ export function ShipDetailModal({ payload, onClose }) {
           return null
         })()}
       </div>
+
+      {/* Laser focal arrays — retracted at battle start; the first shot deploys one with DM-2 that round // B3 p.53 */}
+      {(() => {
+        const arraySlots = (ship.weapons ?? []).filter((w) => WEAPONS[w.weaponId]?.focalArray)
+        if (arraySlots.length === 0) return null
+        const allDeployed = arraySlots.every((w) => w.arrayDeployedRound !== null)
+        return (
+          <div>
+            <p className="text-[10px] font-display text-gunmetal-500 tracking-widest mb-1.5">LASER ARRAYS</p>
+            <button
+              onClick={() => setArraysDeployed(shipId, !allDeployed)}
+              className={`w-full flex items-center justify-between px-2 py-1 rounded text-[10px] font-mono border transition-colors
+                ${allDeployed
+                  ? 'bg-bronze-900/40 border-bronze-700 text-bronze-300'
+                  : 'bg-amber-950/30 border-amber-800/60 text-amber-300 hover:border-amber-600'}`}
+            >
+              <span>{allDeployed ? 'Arrays deployed' : 'Arrays retracted — first shot DM−2 (deploying)'}</span>
+              <span className="font-bold ml-2">{allDeployed ? 'DM 0' : 'DM−2'}</span>
+            </button>
+            <p className="text-[9px] font-mono text-gunmetal-600 mt-0.5">
+              Click to mark every array {allDeployed ? 'retracted' : 'already deployed'} // 2300AD B3 p.53
+            </p>
+          </div>
+        )
+      })()}
 
       {/* Stationary / reaction-drive target — attack DM+2 & ×2 damage for attackers, not a Signature modifier // B3 p.56 */}
       <div>

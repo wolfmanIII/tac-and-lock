@@ -14,7 +14,7 @@ import { SENSOR_TIME_LAG_DM } from '../../data/rangeBands.js'
 import { pairKey }        from '../../utils/rangeBands.js'
 import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
 import { getCharDM, roll2D6 } from '../../utils/dice.js'
-import { getRangeDM, rollDamage, rollFullAuto, getAutoScore, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, getWeaponTraitAttackDm, computeEffectiveSignature, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getScreenDm, getTargetingSystemDm } from '../../utils/combat.js'
+import { getRangeDM, rollDamage, rollFullAuto, getAutoScore, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, getWeaponTraitAttackDm, computeEffectiveSignature, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getScreenDm, getTargetingSystemDm, getArrayDeploymentDm } from '../../utils/combat.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -139,6 +139,8 @@ export function AttackModal({ payload, onClose }) {
   const rechargeScreens = useBattleStore((s) => s.rechargeScreens)
   const spendCrewAction = useBattleStore((s) => s.spendCrewAction)
   const updateShip      = useBattleStore((s) => s.updateShip)
+  const round           = useBattleStore((s) => s.round)
+  const markArrayDeployed = useBattleStore((s) => s.markArrayDeployed)
   const { openModal }  = useUIStore()
 
   const attacker = ships.find((s) => s.id === attackerId) ?? ships[0]
@@ -194,6 +196,7 @@ export function AttackModal({ payload, onClose }) {
   const weaponId    = weaponSlot.weaponId
   const weapon      = WEAPONS[weaponId]
   const weaponTargetingSystem = weaponSlot.targetingSystem ?? 'none'
+  const weaponArrayRound = weaponSlot.arrayDeployedRound // undefined = legacy save, treated as deployed // B3 p.53
   // Which Gunner role's skill/action budget fires this weapon slot — Turret or Bay, each
   // independent (both hard-capped at 1 action/round — Gunnery, B3 p.53). Defaults to
   // 'turret' for slots with no mount set (backward compat). // issue #45
@@ -338,7 +341,9 @@ export function AttackModal({ payload, onClose }) {
     // Operate UTES Array — a Gunner-developed solution from a previous round, tied to
     // this specific weapon slot, consumed after the next Gunner check. // 2300AD B3 p.53
     const utesSolutionDm = attacker.utesSolutionSlotIdx === weaponIdx ? (attacker.utesSolutionDm ?? 0) : 0
-    const total = gunnerSkill + intDm + fireControlDm + rangeDm + step2CarryEffect + evasionDm + weaponTraitDm + jammerPenalty + commandDm + captainAssistDm + easyTargetDm + atmosphericDm + ortilleryDm + screenDm + targetingSystemDm + utesSolutionDm
+    // Laser focal array still deploying: DM-2 to Gunner checks for that round only. // 2300AD B3 p.53, issue #83
+    const arrayDm = getArrayDeploymentDm(weapon, { arrayDeployedRound: weaponArrayRound }, round)
+    const total = gunnerSkill + intDm + fireControlDm + rangeDm + step2CarryEffect + evasionDm + weaponTraitDm + jammerPenalty + commandDm + captainAssistDm + easyTargetDm + atmosphericDm + ortilleryDm + screenDm + targetingSystemDm + utesSolutionDm + arrayDm
     return {
       rows: [
         ['Gunner skill',      gunnerSkill],
@@ -357,10 +362,11 @@ export function AttackModal({ payload, onClose }) {
         ...(screenDm      !== 0 ? [['Defensive Screens', screenDm]] : []),
         ...(targetingSystemDm !== 0 ? [['Targeting System', targetingSystemDm]] : []),
         ...(utesSolutionDm    !== 0 ? [['UTES solution (prev. round)', utesSolutionDm]] : []),
+        ...(arrayDm           !== 0 ? [['Array deploying', arrayDm]] : []),
       ],
       total,
     }
-  }, [attacker, weaponId, weaponIdx, weaponTargetingSystem, gunnerRole, band, step2CarryEffect, evasionDm, weapon, ships, captainAssistDm, target])
+  }, [attacker, weaponId, weaponIdx, weaponTargetingSystem, gunnerRole, band, step2CarryEffect, evasionDm, weapon, weaponArrayRound, round, ships, captainAssistDm, target])
 
   // ── Roll handlers ──────────────────────────────────────────────────────────
 
@@ -452,6 +458,7 @@ export function AttackModal({ payload, onClose }) {
     const effect = total - 10  // Difficult
     setStep3Result({ dice, base, total, effect })
     spendOnce(gunnerRole)
+    if (weapon?.focalArray) markArrayDeployed(attacker.id, weaponIdx) // array is now deployed — DM-2 holds this round only // B3 p.53
     if (total >= 10) {
       setDamageResult(resolveDamage())
     }
@@ -461,6 +468,7 @@ export function AttackModal({ payload, onClose }) {
     const effect = total - 10
     setStep3Result({ dice, base: dice[0] + dice[1], total, effect })
     spendOnce(gunnerRole)
+    if (weapon?.focalArray) markArrayDeployed(attacker.id, weaponIdx) // B3 p.53
     if (total >= 10) {
       const dmgResult = resolveDamage()
       setDamageResult(dmgResult)

@@ -565,6 +565,31 @@ export function getHeatCritReasons(ship, round) {
   return reasons
 }
 
+// === LASER FOCAL ARRAY DEPLOYMENT — 2300AD B3 p.53 ===
+
+/** `arrayDeployedRound` value meaning "already deployed before the battle began". */
+export const ARRAY_PRE_DEPLOYED = -1
+
+/**
+ * Gunner-check DM for a laser focal array that is still deploying. // 2300AD B3 p.53, issue #83
+ * "Arrays require a minute to deploy and so can be fired on the round they are deployed,
+ * although with DM-2 to Gunner checks for that round only."
+ * `weaponSlot.arrayDeployedRound`: null = retracted (the first shot deploys it, DM-2 that
+ * round), a round number = deployed that round (DM-2 persists for that same round only),
+ * ARRAY_PRE_DEPLOYED / any earlier round = deployed, no penalty. `undefined` (a save from
+ * before this field existed) is treated as already deployed so old saves are unaffected.
+ * @param {{ focalArray?: boolean }} weapon — WEAPONS entry
+ * @param {{ arrayDeployedRound?: number | null }} weaponSlot — ship.weapons[] entry
+ * @param {number} round — current round
+ * @returns {number} −2 or 0
+ */
+export function getArrayDeploymentDm(weapon, weaponSlot, round) {
+  if (!weapon?.focalArray) return 0
+  const deployedRound = weaponSlot?.arrayDeployedRound
+  if (deployedRound === undefined) return 0
+  return deployedRound === null || deployedRound === round ? -2 : 0
+}
+
 // === STATIONARY / REACTION-DRIVE TARGETS — 2300AD B3 p.56 ===
 
 /**

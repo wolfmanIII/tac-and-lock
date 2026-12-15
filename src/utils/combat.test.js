@@ -18,6 +18,8 @@ import {
   isInternalCriticalHit,
   buildCritChain,
   getHeatCritReasons,
+  getArrayDeploymentDm,
+  ARRAY_PRE_DEPLOYED,
   isCriticalHit,
   getNextSeverity,
   getWeaponTraitAttackDm,
@@ -1078,5 +1080,34 @@ describe('getHeatCritReasons', () => {
   it('retracted radiators and a failing radiator are listed together', () => {
     const ship = { radiatorsRetracted: true, radiatorsRetractedSince: 1, surfaceFixtureTracks: { radiator: 4 } }
     expect(ids(ship, 3)).toEqual(['radiators_retracted', 'radiator_failing'])
+  })
+})
+
+// === getArrayDeploymentDm — 2300AD B3 p.53, issue #83 ===
+
+describe('getArrayDeploymentDm', () => {
+  const laser = { focalArray: true }
+
+  it('retracted array (null) takes DM-2', () => {
+    expect(getArrayDeploymentDm(laser, { arrayDeployedRound: null }, 3)).toBe(-2)
+  })
+
+  it('DM-2 persists for the round it deployed in, then clears', () => {
+    expect(getArrayDeploymentDm(laser, { arrayDeployedRound: 3 }, 3)).toBe(-2)
+    expect(getArrayDeploymentDm(laser, { arrayDeployedRound: 3 }, 4)).toBe(0)
+  })
+
+  it('pre-deployed array has no penalty', () => {
+    expect(getArrayDeploymentDm(laser, { arrayDeployedRound: ARRAY_PRE_DEPLOYED }, 1)).toBe(0)
+  })
+
+  it('legacy slot without the field is treated as deployed', () => {
+    expect(getArrayDeploymentDm(laser, {}, 1)).toBe(0)
+    expect(getArrayDeploymentDm(laser, undefined, 1)).toBe(0)
+  })
+
+  it('weapons without a focal array are never penalised (detonation lasers, particle beams)', () => {
+    expect(getArrayDeploymentDm({}, { arrayDeployedRound: null }, 1)).toBe(0)
+    expect(getArrayDeploymentDm(undefined, { arrayDeployedRound: null }, 1)).toBe(0)
   })
 })

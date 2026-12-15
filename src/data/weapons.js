@@ -24,6 +24,7 @@
  *   tacSpeed?: number,        // drone/fighter only — closing speed // 2300AD B3 p.61
  *   enduranceRounds?: number, // drone/fighter only — max rounds before going inert (hours × 10) // 2300AD B3 p.61
  *   detonationMode?: { damage: string, traits: string[] }, // drone only — optional single-use alt warhead
+ *   focalArray?: boolean,       // engine-only flag: ship laser with a retractable focal array — first shot from a retracted array takes DM-2 that round // 2300AD B3 p.53
  *   isLaser?: boolean,        // engine-only flag: coherent-light weapon (incl. detonation/battery lasers) — Defensive Screens only block laser fire // 2300AD B3 p.60–62
  * }} WeaponDef
  */
@@ -51,6 +52,7 @@ export const WEAPONS = {
     },
     traits: [],
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: 'High damage at short range. Standard turret laser.',
   },
 
@@ -73,6 +75,7 @@ export const WEAPONS = {
     },
     traits: [],
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: 'Lower damage, longer effective range than pulse laser.',
   },
 
@@ -144,6 +147,7 @@ export const WEAPONS = {
     },
     traits: ['Obsolete', 'Accurate'], // 2300AD B3 p.60
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: 'Darlan LL-88. Older surplus beam laser. Obsolete (−1 dmg/die), Accurate (DM+1 to hit). // 2300AD B3 p.60',
   },
 
@@ -166,6 +170,7 @@ export const WEAPONS = {
     },
     traits: ['Obsolete'],       // 2300AD B3 p.60
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: 'Darlan G2 industrial laser drill. Adjacent range only. Obsolete (−1 dmg/die). // 2300AD B3 p.60',
   },
 
@@ -209,6 +214,7 @@ export const WEAPONS = {
     },
     traits: ['Accurate'],  // 2300AD B3 p.60
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: 'Darlan LL-98. Standard 2300AD beam laser. Retractable surface mount. // 2300AD B3 p.60, p.80',
   },
 
@@ -231,6 +237,7 @@ export const WEAPONS = {
     },
     traits: [],
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: '2300AD fighter primary energy weapon. Fixed retractable mount. // 2300AD B3 p.78',
   },
 
@@ -285,6 +292,7 @@ export const WEAPONS = {
     // the Single/Burst/Full Auto fire-mode selector never appears for this weapon (#11).
     traits: ['Point Defence', 'Rapid Fire'], // 2300AD B3 p.60
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: 'Quinn Optronics PDC Type 17. Beam laser cluster. DM+2 vs missiles/drones/fighters at Close. // 2300AD B3 p.60',
   },
 
@@ -452,6 +460,7 @@ export const WEAPONS = {
     },
     traits: ['Advanced', 'Inefficient'], // 2300AD B3 p.60 — NOT 'Extended Range'
     isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83
     notes: "Kaefer 'Grumbler' High Power Laser Array. TL12. Advanced (+1 dmg/die), Inefficient (×2 power). // 2300AD B3 p.60, p.110",
   },
 
@@ -500,7 +509,8 @@ export const WEAPONS = {
       Distant: -12,
     },
     traits: ['AP12', 'Auto 3'],
-    isLaser: true, // "Tri-Beamer" — beam weapon, not from the p.60-61 canonical table but named/typed as a laser
+    isLaser: true,
+    focalArray: true, // ship-mounted focal array: needs a minute to deploy // 2300AD B3 p.53, issue #83 // "Tri-Beamer" — beam weapon, not from the p.60-61 canonical table but named/typed as a laser
     notes: 'Kaefer close-range rapid-fire weapon. Devastating only at Adjacent range. // 2300AD B3 p.110',
   },
 }

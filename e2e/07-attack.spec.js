@@ -619,6 +619,83 @@ test.describe('AttackModal — DM-8 penalty for weapons without a Targeting Syst
   })
 })
 
+// === Laser focal array deployment — 2300AD B3 p.53, issue #83 ==================
+
+test.describe('AttackModal — laser focal array deployment DM-2', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearAppState(page)
+    await gotoBattle(page)
+  })
+
+  /** Armed attacker + target at Close; optionally pre-deploy arrays; walk to Step 3. */
+  async function openStep3(page, weaponId, { predeployed = false } = {}) {
+    await page.evaluate(({ weaponId, predeployed }) => {
+      const store = window.__ZUSTAND_BATTLE_STORE__
+      const crew = [{
+        id: 'crew-full', name: 'Full Crew', role: null,
+        skills: { pilot: 2, tactics: 2, engineer: 2, gunner: 2, sensors: 2, countermeasures: 2, leadership: 2, mechanic: 2, gunCombat: 2, melee: 2, remoteOps: 2 },
+        characteristics: { STR: 7, DEX: 7, END: 7, INT: 7, EDU: 7, SOC: 7 },
+      }]
+      const crewAssignments = {
+        pilot: 'crew-full', captain: 'crew-full', engineer: 'crew-full', sensor_operator: 'crew-full',
+        gunner_turret: 'crew-full', gunner_bay: 'crew-full', marine: 'crew-full', remote_pilot: 'crew-full',
+      }
+      const mk = (name, faction, weapons) => store.getState().addShip({
+        name, class: 'Test class', hullPoints: 20, armour: 3, tacSpeed: 4, signature: 2,
+        sensors: { type: 'Basic Military', dm: 0 }, computer: { model: 'TL-10', bandwidth: 20 },
+        weapons, software: ['fire_control_1'], crew, crewAssignments,
+      }, faction, 'Close')
+      mk('ISV-2 Trilon', 'players', [{ weaponId, count: 1, label: 'Main', targetingSystem: 'light_tta' }])
+      mk('Kaefer Geist', 'npc', [{ weaponId: 'll88', count: 1, label: 'Main', targetingSystem: 'light_tta' }])
+      const ships = store.getState().ships
+      if (predeployed) store.getState().setArraysDeployed(ships[0].id, true)
+      window.__ZUSTAND_UI_STORE__.getState().openModal('attack', { attackerId: ships[0].id })
+    }, { weaponId, predeployed })
+    await expect(page.getByText('FIRING SOLUTION', { exact: true })).toBeVisible()
+    await page.getByText('BEGIN FIRING SOLUTION →').click()
+    await page.getByText('ROLL 2D6').last().click()
+    await page.getByText('NEXT → PILOT').click()
+    await page.getByText('ROLL 2D6').last().click()
+    await page.getByText('NEXT → GUNNER').click()
+  }
+
+  const slotRound = (page) => page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().ships[0].weapons[0].arrayDeployedRound)
+
+  test('a retracted laser array shows an Array deploying DM-2 row; the Gunner roll deploys it for the current round', async ({ page }) => {
+    await openStep3(page, 'll98')
+    const row = page.locator('div').filter({ hasText: 'Array deploying' }).last()
+    await expect(row).toContainText('-2')
+    expect(await slotRound(page)).toBeNull()
+
+    await page.getByText('ROLL 2D6').last().click() // Step 3 Gunner check
+    const round = await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().round)
+    expect(await slotRound(page)).toBe(round)
+    // DM-2 holds for the rest of the deploy round
+    await expect(page.locator('div').filter({ hasText: 'Array deploying' }).last()).toContainText('-2')
+  })
+
+  test('the penalty is gone the round after deployment', async ({ page }) => {
+    await openStep3(page, 'll98')
+    await page.getByText('ROLL 2D6').last().click()
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    const { round, deployedRound } = await page.evaluate(() => {
+      const st = window.__ZUSTAND_BATTLE_STORE__.getState()
+      return { round: st.round, deployedRound: st.ships[0].weapons[0].arrayDeployedRound }
+    })
+    expect(deployedRound).toBeLessThan(round)
+  })
+
+  test('GM-predeployed arrays have no penalty row', async ({ page }) => {
+    await openStep3(page, 'll98', { predeployed: true })
+    await expect(page.getByText('Array deploying')).not.toBeVisible()
+  })
+
+  test('a weapon without a focal array (Allen BMZ-50 particle beam) is never penalised', async ({ page }) => {
+    await openStep3(page, 'allen_bmz50')
+    await expect(page.getByText('Array deploying')).not.toBeVisible()
+  })
+})
+
 // === Defensive Screens — 2300AD B3 p.55, p.62 ==================================
 
 test.describe('AttackModal — Defensive Screens', () => {

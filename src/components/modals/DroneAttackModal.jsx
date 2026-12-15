@@ -35,7 +35,7 @@ import { WEAPONS }        from '../../data/weapons.js'
 import { SENSOR_TIME_LAG_DM, getDroneLightspeedLagDm } from '../../data/rangeBands.js'
 import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
 import { getCharDM, roll2D6 } from '../../utils/dice.js'
-import { getRangeDM, rollDamage, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, computeEffectiveSignature, getPointDefenceDm, getPointDefenceTraitAttackDm, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getTargetingSystemDm, getScreenDm, getWeaponTraitAttackDm, getPdcComputerCap, getPdcComputerDm } from '../../utils/combat.js'
+import { getRangeDM, rollDamage, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, computeEffectiveSignature, getPointDefenceDm, getPointDefenceTraitAttackDm, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getTargetingSystemDm, getScreenDm, getWeaponTraitAttackDm, getPdcComputerCap, getPdcComputerDm, getArrayDeploymentDm } from '../../utils/combat.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
 
 const STEP_PD     = 0
@@ -179,6 +179,14 @@ export function DroneAttackModal({ payload, onClose }) {
   const [interceptWeaponIdx, setInterceptWeaponIdx] = useState(0)
   const interceptWeaponSlot = targetWeapons[interceptWeaponIdx] ?? null
   const interceptWeapon     = interceptWeaponSlot ? WEAPONS[interceptWeaponSlot.weaponId] : null
+  // Intercepting laser's focal array still deploying: DM-2 to this Gunner check for that round
+  // only — applies to every Point Defence mode (reaction, engage, computer-run). // 2300AD B3 p.53, issue #83
+  const round               = useBattleStore((s) => s.round)
+  const markArrayDeployed   = useBattleStore((s) => s.markArrayDeployed)
+  const interceptArrayDm    = getArrayDeploymentDm(interceptWeapon, interceptWeaponSlot, round)
+  function markInterceptArray() {
+    if (interceptWeapon?.focalArray && target) markArrayDeployed(target.id, interceptWeaponIdx)
+  }
   // Which Gunner role's skill/action budget the intercepting weapon draws from — Turret or
   // Bay, matching the mount on the selected weapon slot. Defaults to 'turret' for slots with
   // no mount set (backward compat). // issue #45
@@ -233,8 +241,8 @@ export function DroneAttackModal({ payload, onClose }) {
       // DM+4 PDC bonus (unconditional here since this mode is PDC-only). // issue #57
       const fireControlDm = getFireControlDm(target.software)
       const targetingSystemDm = getTargetingSystemDm(interceptWeaponSlot)
-      const total = getPdcComputerDm(target.software, interceptWeaponSlot)
-      return { rows: [['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['PDC bonus (computer-run)', 4]], total }
+      const total = getPdcComputerDm(target.software, interceptWeaponSlot) + interceptArrayDm
+      return { rows: [['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['PDC bonus (computer-run)', 4], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : [])], total }
     }
     const gunnerSkill = getAssignedSkill(interceptGunnerRole, target.crewAssignments, target.crew)
     const dexDm       = getCharDM(getAssignedCharacteristic(interceptGunnerRole, target.crewAssignments, target.crew, 'DEX'))
@@ -244,9 +252,9 @@ export function DroneAttackModal({ payload, onClose }) {
     // per-mount Targeting System hardware check — B3 p.62, issue #25.
     const fireControlDm = getFireControlDm(target.software)
     const targetingSystemDm = getTargetingSystemDm(interceptWeaponSlot)
-    const total = gunnerSkill + dexDm + pdDm + fireControlDm + targetingSystemDm
-    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Point Defence', pdDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm]], total }
-  }, [target, interceptWeapon, interceptWeaponSlot, interceptGunnerRole, useComputerMode])
+    const total = gunnerSkill + dexDm + pdDm + fireControlDm + targetingSystemDm + interceptArrayDm
+    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Point Defence', pdDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : [])], total }
+  }, [target, interceptWeapon, interceptWeaponSlot, interceptGunnerRole, useComputerMode, interceptArrayDm])
 
   function rollPd() {
     const dice = roll2D6()
@@ -255,12 +263,14 @@ export function DroneAttackModal({ payload, onClose }) {
     if (!target) return
     if (useComputerMode) recordPdcIntercept(target.id)
     else spendOnce(target.id, interceptGunnerRole, 'pd')
+    markInterceptArray()
   }
   function manualPd({ dice, total }) {
     setPdResult({ dice, total, effect: total - 10, success: total >= 10 })
     if (!target) return
     if (useComputerMode) recordPdcIntercept(target.id)
     else spendOnce(target.id, interceptGunnerRole, 'pd')
+    markInterceptArray()
   }
   function applyIntercept() {
     interceptDrone(droneId)
@@ -276,17 +286,17 @@ export function DroneAttackModal({ payload, onClose }) {
     if (useComputerMode) {
       const fireControlDm = getFireControlDm(target.software)
       const targetingSystemDm = getTargetingSystemDm(interceptWeaponSlot)
-      const total = getPdcComputerDm(target.software, interceptWeaponSlot)
-      return { rows: [['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['PDC bonus (computer-run)', 4]], total }
+      const total = getPdcComputerDm(target.software, interceptWeaponSlot) + interceptArrayDm
+      return { rows: [['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['PDC bonus (computer-run)', 4], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : [])], total }
     }
     const gunnerSkill = getAssignedSkill(interceptGunnerRole, target.crewAssignments, target.crew)
     const dexDm       = getCharDM(getAssignedCharacteristic(interceptGunnerRole, target.crewAssignments, target.crew, 'DEX'))
     const fireControlDm = getFireControlDm(target.software)
     const targetingSystemDm = getTargetingSystemDm(interceptWeaponSlot)
     const pdTraitDm = getPointDefenceTraitAttackDm(interceptWeapon?.traits, drone?.currentBand)
-    const total = gunnerSkill + dexDm + fireControlDm + targetingSystemDm + pdTraitDm
-    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['Point Defence trait', pdTraitDm]], total }
-  }, [target, interceptWeapon, interceptWeaponSlot, interceptGunnerRole, drone, useComputerMode])
+    const total = gunnerSkill + dexDm + fireControlDm + targetingSystemDm + pdTraitDm + interceptArrayDm
+    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['Point Defence trait', pdTraitDm], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : [])], total }
+  }, [target, interceptWeapon, interceptWeaponSlot, interceptGunnerRole, drone, useComputerMode, interceptArrayDm])
 
   function rollEngage() {
     const dice = roll2D6()
@@ -295,12 +305,14 @@ export function DroneAttackModal({ payload, onClose }) {
     if (!target) return
     if (useComputerMode) recordPdcIntercept(target.id)
     else spendOnce(target.id, interceptGunnerRole, 'engage')
+    markInterceptArray()
   }
   function manualEngage({ dice, total }) {
     setEngageResult({ dice, total, effect: total - 10, success: total >= 10 })
     if (!target) return
     if (useComputerMode) recordPdcIntercept(target.id)
     else spendOnce(target.id, interceptGunnerRole, 'engage')
+    markInterceptArray()
   }
   function applyEngage() {
     if (engageResult?.success) interceptDrone(droneId)
