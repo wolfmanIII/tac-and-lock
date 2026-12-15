@@ -147,11 +147,11 @@ export function ShipDetailModal({ payload, onClose }) {
         </div>
         {(() => {
           const sig = computeEffectiveSignature(ship)
-          if (sig.mods.some(([l]) => ['Hull damage >50%', 'Power Plant crit', 'EW active'].includes(l))) {
+          if (sig.mods.some(([l]) => ['Hull damage >50%', 'Power Plant crit', 'EW active', 'Radiator damaged (3rd hit)'].includes(l))) {
             return (
               <div className="mt-1 flex flex-wrap gap-1">
                 {sig.mods
-                  .filter(([l]) => ['Hull damage >50%', 'Power Plant crit', 'EW active'].includes(l))
+                  .filter(([l]) => ['Hull damage >50%', 'Power Plant crit', 'EW active', 'Radiator damaged (3rd hit)'].includes(l))
                   .map(([l, v]) => (
                     <span key={l} className="text-[9px] font-mono text-amber-400 border border-amber-800/50 rounded px-1 py-0.5">
                       {v > 0 ? '+' : ''}{v} {l}
