@@ -533,6 +533,38 @@ export function computeEffectiveSignature(ship) {
   return { base, delta, effective: base + delta, mods }
 }
 
+// === HEAT CRITS — 2300AD B3 p.57–58 ===
+
+/**
+ * Per-round internal-crit reminders a ship owes at the start of `round`. // 2300AD B3 p.57–58, issue #82
+ *  - Radiators retracted: "For every round after the first that the radiators are retracted,
+ *    roll on the critical hit table" → from the round AFTER the one they were retracted in.
+ *  - Radiator 4th hit: "Power must be reduced by 50% or the ship will start to suffer an
+ *    internal every combat round."
+ *  - Radiator 5th+ hit: "power must be shut down completely or else the ship will suffer 1D
+ *    damage per round, along with one internal critical every round."
+ * Power is not tracked by this engine, so this only reports WHAT is owed — the GM decides
+ * (a Power reduction already applied waives the 4th/5th-hit crit). Radiator 5th hit
+ * supersedes the 4th-hit reason (single entry).
+ * @param {object} ship — battle-state ship object
+ * @param {number} round — the round that is starting
+ * @returns {Array<{ id: string, label: string }>}
+ */
+export function getHeatCritReasons(ship, round) {
+  const reasons = []
+  const since = ship?.radiatorsRetractedSince
+  if (ship?.radiatorsRetracted && since != null && round > since) {
+    reasons.push({ id: 'radiators_retracted', label: 'Radiators retracted — roll an internal critical (B3 p.57)' })
+  }
+  const radiatorHits = ship?.surfaceFixtureTracks?.radiator ?? 0
+  if (radiatorHits >= 5) {
+    reasons.push({ id: 'radiator_destroyed', label: 'Radiator destroyed — shut power down, or 1D damage + an internal critical (B3 p.58)' })
+  } else if (radiatorHits === 4) {
+    reasons.push({ id: 'radiator_failing', label: 'Radiator failing — halve power, or an internal critical (B3 p.58)' })
+  }
+  return reasons
+}
+
 // === STATIONARY / REACTION-DRIVE TARGETS — 2300AD B3 p.56 ===
 
 /**

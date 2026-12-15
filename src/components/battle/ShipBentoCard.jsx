@@ -28,6 +28,7 @@ export function ShipBentoCard({ ship }) {
   const phase             = useBattleStore((s) => s.phase)
   const initiativeOrder   = useBattleStore((s) => s.initiativeOrder)
   const currentActorIndex = useBattleStore((s) => s.currentActorIndex)
+  const dismissHeatCrit   = useBattleStore((s) => s.dismissHeatCrit)
 
   const shipColor        = ship.color ?? FACTION_COLOR[ship.faction] ?? '#94a3b8'
   const tokenRef          = useShipTokenIcon({ ...ship, color: shipColor }, 32)
@@ -38,6 +39,15 @@ export function ShipBentoCard({ ship }) {
   // open-ended; each modal gates/warns on its own role's actionsRemaining budget. // B3 p.53
   const isCurrentActor = initiativeOrder[currentActorIndex] === ship.id
   const canAct          = phase === 'combat' && isCurrentActor && !isDestroyed
+
+  // Per-round heat crits owed (radiators retracted / failing radiator) — one internal crit per
+  // reason, chained through the modal queue. Power isn't tracked, so the GM can also waive. // B3 p.57–58, issue #82
+  const heatCrits = isDestroyed ? [] : (ship.pendingHeatCrits ?? [])
+  function rollHeatCrits() {
+    const [first, ...rest] = heatCrits.map(() => ({ mode: 'internal', effect: 0, source: 'heat' }))
+    dismissHeatCrit(ship.id)
+    openModal('critical-hit', { shipId: ship.id, ...first, queue: rest, step: 0 })
+  }
 
   function onContextMenu(e) {
     e.preventDefault()
@@ -94,6 +104,28 @@ export function ShipBentoCard({ ship }) {
         </div>
         <HullBar current={ship.currentHull} max={ship.hullPoints} />
       </div>
+
+      {/* Heat crit reminder — B3 p.57–58 */}
+      {heatCrits.length > 0 && (
+        <div className="px-3 pb-1.5">
+          <div className="rounded border border-red-900/70 bg-red-950/30 px-2 py-1 space-y-1">
+            <p className="text-[10px] font-display tracking-widest text-red-400">HEAT CRIT OWED ×{heatCrits.length}</p>
+            {heatCrits.map((r) => (
+              <p key={r.id} className="text-[10px] font-mono text-gunmetal-400 leading-snug">{r.label}</p>
+            ))}
+            <div className="flex gap-1">
+              <button onClick={rollHeatCrits}
+                className="flex-1 py-0.5 text-[10px] font-display tracking-widest text-red-400 border border-red-800 hover:bg-red-900/20 rounded">
+                ROLL CRIT
+              </button>
+              <button onClick={() => dismissHeatCrit(ship.id)}
+                className="flex-1 py-0.5 text-[10px] font-display tracking-widest text-gunmetal-400 border border-gunmetal-700 hover:bg-gunmetal-800 rounded">
+                WAIVE
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Stats row */}
       <div className="px-3 pb-1.5 flex items-center gap-4 text-xs font-mono">

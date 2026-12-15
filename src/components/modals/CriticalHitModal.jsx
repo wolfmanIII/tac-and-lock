@@ -161,12 +161,14 @@ function InternalCritMode({ ship, effect: attackEffect, source, onFinish, hasNex
     <div className="p-5 space-y-4">
       <div>
         <p className="font-display text-red-400 text-sm tracking-widest">
-          {source === 'em' ? 'EM CASCADE — INTERNAL CRITICAL' : 'INTERNAL CRITICAL'}
+          {source === 'em' ? 'EM CASCADE — INTERNAL CRITICAL' : source === 'heat' ? 'HEAT — INTERNAL CRITICAL' : 'INTERNAL CRITICAL'}
         </p>
         <p className="font-mono text-[10px] text-gunmetal-500 mt-0.5">
           {source === 'em'
             ? 'EM trait: additional roll on the critical hit table // 2300AD B3 p.59'
-            : 'Roll 2D on location table // Trav2022 CRB p.169–170 + 2300AD substitutions'}
+            : source === 'heat'
+              ? 'Overheating: roll on the critical hit table // 2300AD B3 p.57–58'
+              : 'Roll 2D on location table // Trav2022 CRB p.169–170 + 2300AD substitutions'}
         </p>
         <p className="font-mono text-xs text-gunmetal-300 mt-1">{ship?.profile?.name ?? ship?.id}</p>
       </div>

@@ -17,6 +17,7 @@ import {
   isSurfaceFixtureDamage,
   isInternalCriticalHit,
   buildCritChain,
+  getHeatCritReasons,
   isCriticalHit,
   getNextSeverity,
   getWeaponTraitAttackDm,
@@ -1045,5 +1046,37 @@ describe('buildCritChain', () => {
   it('EM trait adds nothing when there is no internal crit (Surface Fixture is a separate table)', () => {
     expect(buildCritChain({ effect: 4, netDamage: 5, hullCurrent: 100, traits: ['EM'] }))
       .toEqual([{ mode: 'surface', effect: 4 }])
+  })
+})
+
+// === getHeatCritReasons — 2300AD B3 p.57–58, issue #82 ===
+
+describe('getHeatCritReasons', () => {
+  const ids = (ship, round) => getHeatCritReasons(ship, round).map((r) => r.id)
+
+  it('nothing owed for a healthy ship', () => {
+    expect(ids({}, 5)).toEqual([])
+  })
+
+  it('retracted radiators owe a crit only from the round AFTER they were retracted', () => {
+    const ship = { radiatorsRetracted: true, radiatorsRetractedSince: 3 }
+    expect(ids(ship, 3)).toEqual([])
+    expect(ids(ship, 4)).toEqual(['radiators_retracted'])
+    expect(ids(ship, 9)).toEqual(['radiators_retracted'])
+  })
+
+  it('legacy save (retracted, no since round) owes nothing rather than guessing', () => {
+    expect(ids({ radiatorsRetracted: true }, 7)).toEqual([])
+  })
+
+  it('radiator hits 1–3 owe nothing; 4th is failing; 5th+ is destroyed (supersedes failing)', () => {
+    expect(ids({ surfaceFixtureTracks: { radiator: 3 } }, 2)).toEqual([])
+    expect(ids({ surfaceFixtureTracks: { radiator: 4 } }, 2)).toEqual(['radiator_failing'])
+    expect(ids({ surfaceFixtureTracks: { radiator: 5 } }, 2)).toEqual(['radiator_destroyed'])
+  })
+
+  it('retracted radiators and a failing radiator are listed together', () => {
+    const ship = { radiatorsRetracted: true, radiatorsRetractedSince: 1, surfaceFixtureTracks: { radiator: 4 } }
+    expect(ids(ship, 3)).toEqual(['radiators_retracted', 'radiator_failing'])
   })
 })

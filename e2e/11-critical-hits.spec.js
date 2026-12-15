@@ -105,6 +105,70 @@ test.describe('CriticalHitModal — chained steps // issue #79', () => {
   })
 })
 
+test.describe('Heat crit reminders // issue #82', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearAppState(page)
+    await gotoBattle(page)
+  })
+
+  async function addShipWith(page, patch) {
+    return page.evaluate(({ crewInfo, patch }) => {
+      const store = window.__ZUSTAND_BATTLE_STORE__
+      store.getState().addShip(
+        {
+          name: 'ISV-2 Trilon', class: 'Test class', hullPoints: 20, armour: 3,
+          tacSpeed: 4, signature: 2,
+          sensors: { type: 'Basic Military', dm: 0 },
+          computer: { model: 'TL-10', bandwidth: 20 },
+          weapons: [], software: ['fire_control_1'],
+          ...crewInfo,
+        },
+        'players', 'Close',
+      )
+      const id = store.getState().ships[0].id
+      if (patch.retract) store.getState().toggleShipFlag(id, 'radiatorsRetracted')
+      if (patch.radiatorHits) {
+        store.setState((s) => ({
+          ships: s.ships.map((sh) => sh.id !== id ? sh : { ...sh, surfaceFixtureTracks: { ...sh.surfaceFixtureTracks, radiator: patch.radiatorHits } }),
+        }))
+      }
+      return id
+    }, { crewInfo: fullCrew(), patch })
+  }
+
+  test('retracted radiators: no reminder the round they retract, badge the round after, ROLL CRIT opens the modal', async ({ page }) => {
+    const shipId = await addShipWith(page, { retract: true })
+    // Same round it was retracted: "every round AFTER the first" — nothing owed yet.
+    expect(await page.evaluate((id) => window.__ZUSTAND_BATTLE_STORE__.getState().ships.find((s) => s.id === id).pendingHeatCrits.length, shipId)).toBe(0)
+
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    await expect(page.getByText('HEAT CRIT OWED ×1')).toBeVisible()
+
+    await page.getByRole('button', { name: 'ROLL CRIT' }).click()
+    await expect(page.getByText('HEAT — INTERNAL CRITICAL')).toBeVisible()
+    await expect(page.getByText('HEAT CRIT OWED')).not.toBeVisible() // reminder cleared once rolled
+  })
+
+  test('failing radiator (4th hit) owes a crit each round and WAIVE clears it', async ({ page }) => {
+    await addShipWith(page, { radiatorHits: 4 })
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    await expect(page.getByText('HEAT CRIT OWED ×1')).toBeVisible()
+    await page.getByRole('button', { name: 'WAIVE' }).click()
+    await expect(page.getByText('HEAT CRIT OWED')).not.toBeVisible()
+    // Still failing next round → owed again
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    await expect(page.getByText('HEAT CRIT OWED ×1')).toBeVisible()
+  })
+
+  test('retracted + failing radiator owes two crits chained through the modal', async ({ page }) => {
+    await addShipWith(page, { retract: true, radiatorHits: 4 })
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    await expect(page.getByText('HEAT CRIT OWED ×2')).toBeVisible()
+    await page.getByRole('button', { name: 'ROLL CRIT' }).click()
+    await expect(page.getByRole('button', { name: /SKIP → NEXT CRITICAL/ })).toBeVisible()
+  })
+})
+
 test.describe('CriticalHitModal — Internal Critical Hit', () => {
   test.beforeEach(async ({ page }) => {
     await clearAppState(page)

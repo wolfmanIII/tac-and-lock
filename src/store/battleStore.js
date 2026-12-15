@@ -4,7 +4,7 @@ import { pairKey, getCloserBand, getFartherBand, moveBands, computeEndedPursuits
 import { FACTION_COLOR } from '../data/factions.js'
 import { WEAPONS } from '../data/weapons.js'
 import { exportBattle, importBattle } from '../utils/io.js'
-import { rollInitiative, getPdcComputerCap } from '../utils/combat.js'
+import { rollInitiative, getPdcComputerCap, getHeatCritReasons } from '../utils/combat.js'
 import { buildActionBudget } from '../utils/crew.js'
 import { computeCriticalSeverity, getMaxSeverity } from '../data/criticalHits.js'
 import { roll1D6 } from '../utils/dice.js'
@@ -90,6 +90,8 @@ function shipFromProfile(profile, faction, startBand = 'Long', color = null) {
     isDestroyed:             false,
     // Signature modifier toggles — GM-controlled // 2300AD B3 p.57
     radiatorsRetracted:      false,
+    radiatorsRetractedSince: null, // round the radiators were retracted — "every round after the first" owes a crit // 2300AD B3 p.57, issue #82
+    pendingHeatCrits:        [],   // reminders [{ id, label }] for per-round heat crits, set by buildNextRoundState — GM resolves/dismisses // issue #82
     heatSinkActive:          false,
     solarPanelsExtended:     false,
     spinHabitatRetracted:    false,
@@ -240,6 +242,7 @@ export const useBattleStore = create((set, get) => {
       ewEffect:                 0,
       boardingDmNextRound:      0,
       pdcInterceptsUsed:        0, // computer-run PDC uses reset every round // issue #57
+      pendingHeatCrits:         sh.isDestroyed ? [] : getHeatCritReasons(sh, nextRound), // per-round heat crit reminders // B3 p.57–58, issue #82
       // Recompute every role's action budget for the new round — crew/skills may
       // have changed since the last round started. // 2300AD B3 p.53
       actionsRemaining:         buildActionBudget(sh.crewAssignments, sh.crew),
@@ -290,6 +293,10 @@ export const useBattleStore = create((set, get) => {
         })
       }),
       ...repairRelapseLog,
+      ...ships.filter((sh) => sh.pendingHeatCrits.length > 0).map((sh) => makeLogEntry({
+        round: nextRound, phase: 'initiative', type: 'critical', shipId: sh.id,
+        message: `🔥 ${sh.profile.name}: heat critical owed — ${sh.pendingHeatCrits.map((r) => r.label).join('; ')}`,
+      })),
     ]
 
     return {
@@ -923,8 +930,37 @@ export const useBattleStore = create((set, get) => {
      * @param {string} flag
      */
     toggleShipFlag: wh((shipId, _flag) => !!get().ships.find((s) => s.id === shipId), (shipId, flag) => {
+      const { round, phase } = get()
+      const ship = get().ships.find((s) => s.id === shipId)
+      if (!ship) return
+      // Heat Sink running out while radiators are retracted: "the ship will take double the
+      // critical hits" (B3 p.57) — informational, the GM applies it. // issue #82
+      const heatSinkEndsRetracted = flag === 'heatSinkActive' && ship.heatSinkActive && ship.radiatorsRetracted
       set((s) => ({
-        ships: s.ships.map((sh) => sh.id !== shipId ? sh : { ...sh, [flag]: !sh[flag] }),
+        ships: s.ships.map((sh) => {
+          if (sh.id !== shipId) return sh
+          const next = { ...sh, [flag]: !sh[flag] }
+          // Track WHEN the radiators were retracted so only rounds after the first owe a crit.
+          if (flag === 'radiatorsRetracted') next.radiatorsRetractedSince = next.radiatorsRetracted ? round : null
+          return next
+        }),
+        log: heatSinkEndsRetracted
+          ? [...s.log, makeLogEntry({
+              round, phase, type: 'critical', shipId,
+              message: `🔥 ${ship.profile.name}: heat sink exhausted with radiators retracted — double critical hits until they are extended (B3 p.57).`,
+            })]
+          : s.log,
+      }))
+    }),
+
+    /**
+     * Clear a ship's pending per-round heat-crit reminders — rolled via the crit modal or
+     * waived by the GM (e.g. Power already reduced). // 2300AD B3 p.57–58, issue #82
+     * @param {string} shipId
+     */
+    dismissHeatCrit: wh((shipId) => !!get().ships.find((s) => s.id === shipId), (shipId) => {
+      set((s) => ({
+        ships: s.ships.map((sh) => sh.id !== shipId ? sh : { ...sh, pendingHeatCrits: [] }),
       }))
     }),
 
