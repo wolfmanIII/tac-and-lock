@@ -148,6 +148,7 @@ Ogni nave ha un valore **Signature** (basato su tonnellaggio + power plant). Usa
 | Heat Sink (durata limitata) | −4 |
 | Power Plant Critical | +1 |
 | Radiators Retracted | −1 |
+| Radiator danneggiato (3° hit Surface Fixture, poi invariato) | +2 — auto, `surfaceFixtureTracks.radiator >= 3` (B3 p.58, issue #81) |
 | Reaction Drive in uso | +4 razzi / +6 thruster / +8 nucleare |
 | Sensor attivi (TTA, UTES) | +1 |
 | Solar Panels estesi | +2 |
@@ -173,6 +174,10 @@ Qualsiasi hit con Effect ≥ 3 triggerizza questo roll (anche se non penetra l'a
 | 12 | Other System | Disabled | Destroyed |
 
 > **3° Hit**: prosa separata dalla tabella sopra (facile da perdere — issue #35 l'aveva rimossa scambiandola per inventata, issue #55 l'ha ripristinata dopo riverifica diretta sul PDF): *"All systems except radiators are destroyed on the third hit. Checks that require a system that has been destroyed are not possible."* Si applica a Fire Control/Weapon/Sensors (Discharge Vanes/Other System sono già Destroyed al 2° hit; Radiator ha la propria scala a 5 stadi sotto).
+
+> **Catena dei crit** (issue #79, B3 p.58): Surface Fixture (Effect ≥ 3, "whether it penetrates or not") e Internal Critical sono **due roll separati** dello stesso attacco. `buildCritChain({ effect, netDamage, hullCurrent, critThreshold, traits })` (`utils/combat.js`) restituisce gli step in ordine (surface → internal → EM); `AttackModal`/`DroneAttackModal` aprono `critical-hit` col primo step e il resto in `payload.queue`; `CriticalHitModal` apre lo step successivo alla chiusura del corrente (`key` per step azzera lo stato). Prima del fix un `if / else if` apriva sempre e solo Surface (ogni Effect ≥ 6 è anche ≥ 3): **nessun attacco generava mai un crit interno**, e Improve Critical (soglia 5/4) era inerte. **EM** (B3 p.59, issue #80): un crit interno di un'arma EM aggiunge **un** step interno extra (`source: 'em'`); Surface Fixture è una tabella separata e non lo attiva.
+>
+> **Radiator / calore** (B3 p.57–58, issue #82): radiatori retratti da più di un round ("every round after the first") e radiator al 4° (Power −50% o crit/round) / 5° hit (Power spento o 1D + crit/round) devono un crit interno per round. Power non è tracciata, quindi **nessun crit automatico**: `getHeatCritReasons(ship, round)` calcola i motivi, `buildNextRoundState` li scrive in `ship.pendingHeatCrits`, `ShipBentoCard` mostra "HEAT CRIT OWED" con **ROLL CRIT** (un step `source: 'heat'` per motivo, concatenati) o **WAIVE**. `ship.radiatorsRetractedSince` è impostato da `toggleShipFlag`. Heat Sink esaurito con radiatori retratti → voce di log "double critical hits" (solo informativa).
 
 #### Internal Critical Hits
 
@@ -231,8 +236,8 @@ tutti gli altri `mechanics` di questa tabella — vedi sotto), non applicato aut
 | AP X | Ignora X punti di Armatura | B3 |
 | Auto X | Selettore Single/Burst/Full Auto in `AttackModal.jsx` — CRB p.79. Burst: +X danno (un tiro). Full Auto: X tiri di danno separati contro lo stesso bersaglio (armatura applicata per tiro) | B3 (ref CRB) |
 | Blast X | Max X bersagli aggiuntivi (non ancora implementato — multi-bersaglio). B3 p.59 non lo limita esplicitamente a Close range — vero per ogni arma Blast attuale (sono tutte detonation laser, Close per la regola separata sui detonation laser), ma non è una restrizione del trait in sé | B3 |
-| EM | Roll aggiuntivo sulla crit table ad ogni crit | B3 |
-| Hardened | Ignora il primo crit che subisce | B3 |
+| EM | Un roll aggiuntivo sulla tabella crit **interna** ad ogni crit interno — implementato in `buildCritChain` (issue #80). Non si applica al Surface Fixture | B3 |
+| Hardened | **Non implementato** (issue #84) — nessuna arma canonica lo porta e i crit alle armi non sono tracciati per weapon slot (`criticalTracks.weapon` è per nave). Documentato qui come Blast X | B3 |
 | Inefficient | Raddoppia il consumo di Power/heat | B3 |
 | Obsolete | −1 damage per dado | B3 |
 | Ortillery | DM+4 quando si attacca un bersaglio su superficie planetaria | B3 |
@@ -330,6 +335,10 @@ Nubi ablative/campi elettromagnetici che disperdono **fasci laser in arrivo** (n
 - "Deploy" (prima attivazione in battaglia) è gratuito; "Recharge" (dopo che è stato depleto) consuma una reload trasportata (`screenReloads`).
 - Campi nave: `screenRating` (installato, 0 = nessuno), `screenReloads`, `screenDeployed`, `screenCurrentRating` (attivo, si deplete sugli hit).
 - Implementato in `getScreenDm(target, weapon)` in `utils/combat.js` (applica il DM solo se `weapon.isLaser === true`); `deployScreens`/`rechargeScreens`/`depleteScreens` in `battleStore.js`. Il campo `isLaser` su ogni arma in `data/weapons.js` classifica quali armi sono considerate laser (inclusi i "detonation laser" nucleari di droni/submunition — B3 p.59–60) e quindi soggette agli schermi.
+
+### Laser Focal Array — 2300AD B3 p.53, issue #83
+
+*"Arrays require a minute to deploy and so can be fired on the round they are deployed, although with DM-2 to Gunner checks for that round only."* I laser da nave hanno `focalArray: true` in `data/weapons.js` (LL-88/98, G2, Quinn PDC, Grumbler, EA1000, Tri-Beamer + legacy CRB); **non** i detonation laser (Grape Shot, droni) né il particle beam. Ogni weapon slot ha `arrayDeployedRound`: `null` = retratto (default da `shipFromProfile`), numero = round di dispiegamento, `ARRAY_PRE_DEPLOYED` (−1) = già dispiegato; `undefined` (save precedente) = dispiegato. `getArrayDeploymentDm(weapon, slot, round)` → −2 se `null` o uguale al round corrente, quindi il DM vale solo per il round di dispiegamento. Il primo check Gunner da quello slot (Step 3 in `AttackModal` o qualunque modalità Point Defence in `DroneAttackModal`: reazione, engage, computer-run) chiama `markArrayDeployed`. Toggle GM "LASER ARRAYS" in `ShipDetailModal` (`setArraysDeployed`).
 
 ### Armi Canoniche 2300AD — B3 p.60–61
 

@@ -487,6 +487,7 @@ The effective Signature is computed dynamically — open the **Ship Sheet** to s
 | Condition | DM |
 | --------- | -- |
 | Radiators Retracted | −1 |
+| Radiator damaged (3rd surface hit) | +2 (automatic) |
 | Heat Sink Active | −4 |
 | Solar Panels Extended | +2 |
 | Spin Habitat Retracted | −1 |

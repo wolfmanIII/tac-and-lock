@@ -242,6 +242,7 @@ Ogni nave ha una **Signature base** (dal suo stat block B3). È un valore sempre
 | Heat Sink (durata limitata) | −4 |
 | Power Plant Critical | +1 |
 | Radiatori retratti | −1 |
+| Radiator danneggiato (3° hit Surface Fixture) | +2 (automatico) |
 | Reaction Drive in uso | +4 razzi / +6 thruster / +8 nucleare |
 | Sensor attivi (TTA, UTES) | +1 |
 | Solar Panels estesi | +2 |
@@ -274,6 +275,10 @@ Nubi ablative/campi elettromagnetici che disperdono **fasci laser in arrivo** �
 ---
 
 ## 7. Armi Spaziali Canoniche 2300AD — B3 p.60–61
+
+> **Array laser in dispiegamento** (B3 p.53, issue #83): i laser da nave hanno un focal array retrattile. Può sparare nel round in cui si dispiega, con **DM−2** ai check Gunner di quel round. Gli slot partono *retratti*; il primo check Gunner da quello slot (Firing Solution o Point Defence) lo dispiega e il −2 vale fino a fine round. Toggle GM nella scheda nave per segnare gli array già dispiegati. Detonation laser (Grape Shot, droni) e particle beam non hanno focal array.
+>
+> **Trait non implementati**: Blast X (multi-bersaglio) e **Hardened** (ignora il primo crit all'arma — nessuna arma canonica lo porta, i crit alle armi non sono tracciati per slot).
 
 ### Laser
 
@@ -343,6 +348,8 @@ Qualsiasi hit con **Effect ≥ 3** triggerizza un roll sulla Surface Fixture tab
 
 Quando il danno penetra l'armatura, seguire la tabella Internal Critical Hits (§10) usando CRB p.158–159 con le sostituzioni B3.
 
+**Catena dei crit** (issue #79): Surface Fixture e Internal Critical sono **due roll separati** dello stesso attacco, nell'ordine surface → internal. Un Effect ≥ 6 con danno netto > 0 li apre entrambi, uno dopo l'altro (il modal passa allo step successivo alla chiusura del corrente). **EM** (B3 p.59, issue #80): un'arma con trait EM aggiunge un ulteriore roll interno dopo ogni crit interno; il Surface Fixture non lo attiva.
+
 ---
 
 ## 9. Surface Fixture Damage — 2300AD B3 p.58
@@ -368,7 +375,9 @@ a 5 stadi, sotto.
 | 10–11 | Discharge Vanes (se presenti; altrimenti nessun effetto) | Disabled | Destroyed | — |
 | 12 | Other System | Disabled | Destroyed | — |
 
-**Radiator** — il 1° e 2° hit non hanno effetto. 3° hit: Signature +2. 4° hit: Power deve essere ridotto al 50% o la nave subisce 1 Internal Crit ogni round. 5° hit: Power completamente spento o 1D danno/round + 1 Internal Crit/round.
+**Radiator** — il 1° e 2° hit non hanno effetto. 3° hit: Signature +2 (applicato automaticamente a `computeEffectiveSignature`, issue #81). 4° hit: Power deve essere ridotto al 50% o la nave subisce 1 Internal Crit ogni round. 5° hit: Power completamente spento o 1D danno/round + 1 Internal Crit/round.
+
+**Crit da calore per round** (B3 p.57–58, issue #82): oltre al 4°/5° hit del radiator, anche i **radiatori retratti** richiedono un tiro sulla tabella dei critical "per ogni round dopo il primo". La Power non è tracciata, quindi il motore non applica nulla da solo: a inizio round segna `pendingHeatCrits` e la card nave mostra **HEAT CRIT OWED** con **ROLL CRIT** (un tiro per motivo) o **WAIVE** (es. Power già ridotta dal GM). Heat Sink esaurito con radiatori retratti: log "double critical hits".
 
 ---
 
