@@ -72,6 +72,34 @@ test.describe('CriticalHitModal — Surface Fixture (regression)', () => {
   })
 })
 
+test.describe('CriticalHitModal — chained steps // issue #79', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearAppState(page)
+    await gotoBattle(page)
+  })
+
+  // Regression: AttackModal used `if (surface) … else if (internal)` so an Effect ≥ 6 hit only
+  // ever opened Surface Fixture and the internal crit never appeared. B3 p.58: separate rolls.
+  test('surface step → NEXT opens the queued internal step', async ({ page }) => {
+    await openCriticalHit(page, {
+      mode: 'surface', effect: 7, step: 0,
+      queue: [{ mode: 'internal', effect: 7 }],
+    })
+    await expect(page.getByText('SURFACE FIXTURE')).toBeVisible()
+    await page.getByRole('button', { name: /SKIP → NEXT CRITICAL/ }).click()
+    await expect(page.getByText('INTERNAL CRITICAL')).toBeVisible()
+    await expect(page.getByText('SURFACE FIXTURE')).not.toBeVisible()
+    // last step in the chain: plain SKIP, no further chaining
+    await expect(page.getByRole('button', { name: 'SKIP', exact: true })).toBeVisible()
+  })
+
+  test('without a queue the surface step closes the modal', async ({ page }) => {
+    await openCriticalHit(page, { mode: 'surface', effect: 4 })
+    await page.getByRole('button', { name: 'SKIP', exact: true }).click()
+    await expect(page.getByText('SURFACE FIXTURE')).not.toBeVisible()
+  })
+})
+
 test.describe('CriticalHitModal — Internal Critical Hit', () => {
   test.beforeEach(async ({ page }) => {
     await clearAppState(page)

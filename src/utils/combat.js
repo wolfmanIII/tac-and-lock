@@ -419,6 +419,22 @@ export function isInternalCriticalHit(attackEffect, netDamage, hullCurrent, crit
   return (attackEffect >= critThreshold && netDamage > 0) || netDamage >= hullCurrent
 }
 
+/**
+ * Ordered critical-hit steps an attack triggers. Surface Fixture Damage applies "whether it
+ * penetrates the hull or not" (Effect ≥ 3) and is a SEPARATE roll from the internal Critical
+ * Hit tables, so one attack can trigger both — surface first, then internal. // 2300AD B3 p.58
+ * A single `if / else if` would always pick Surface (any Effect ≥ 6 is also ≥ 3) and the
+ * internal crit would never open — issue #79.
+ * @param {{ effect: number, netDamage: number, hullCurrent: number, critThreshold?: number }} params
+ * @returns {Array<{ mode: 'surface' | 'internal', effect: number }>}
+ */
+export function buildCritChain({ effect, netDamage, hullCurrent, critThreshold = 6 }) {
+  const chain = []
+  if (isSurfaceFixtureDamage(effect)) chain.push({ mode: 'surface', effect })
+  if (isInternalCriticalHit(effect, netDamage, hullCurrent, critThreshold)) chain.push({ mode: 'internal', effect })
+  return chain
+}
+
 /** @deprecated Use isInternalCriticalHit instead. */
 export function isCriticalHit(attackEffect, netDamage, hullCurrent) {
   return isInternalCriticalHit(attackEffect, netDamage, hullCurrent)

@@ -35,7 +35,7 @@ import { WEAPONS }        from '../../data/weapons.js'
 import { SENSOR_TIME_LAG_DM, getDroneLightspeedLagDm } from '../../data/rangeBands.js'
 import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
 import { getCharDM, roll2D6 } from '../../utils/dice.js'
-import { getRangeDM, rollDamage, isSurfaceFixtureDamage, isInternalCriticalHit, computeEffectiveSignature, getPointDefenceDm, getPointDefenceTraitAttackDm, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getTargetingSystemDm, getScreenDm, getWeaponTraitAttackDm, getPdcComputerCap, getPdcComputerDm } from '../../utils/combat.js'
+import { getRangeDM, rollDamage, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, computeEffectiveSignature, getPointDefenceDm, getPointDefenceTraitAttackDm, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getTargetingSystemDm, getScreenDm, getWeaponTraitAttackDm, getPdcComputerCap, getPdcComputerDm } from '../../utils/combat.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
 
 const STEP_PD     = 0
@@ -542,10 +542,10 @@ export function DroneAttackModal({ payload, onClose }) {
     // it actually produced a crit. // 2300AD B3 p.54
     const critThreshold = owner.improveCriticalThreshold ?? 6
     if (owner.improveCriticalThreshold != null) updateShip(owner.id, { improveCriticalThreshold: null })
-    if (isSurfaceFixtureDamage(effect)) {
-      openModal('critical-hit', { shipId: target.id, mode: 'surface', effect })
-    } else if (isInternalCriticalHit(effect, damageResult.net, target.currentHull, critThreshold)) {
-      openModal('critical-hit', { shipId: target.id, mode: 'internal', effect })
+    // Surface Fixture and internal crits are separate rolls — open them in sequence. // B3 p.58, issue #79
+    const critChain = buildCritChain({ effect, netDamage: damageResult.net, hullCurrent: target.currentHull, critThreshold })
+    if (critChain.length > 0) {
+      openModal('critical-hit', { shipId: target.id, ...critChain[0], queue: critChain.slice(1), step: 0 })
     }
     onClose()
   }
@@ -822,7 +822,7 @@ export function DroneAttackModal({ payload, onClose }) {
           {getEasyTargetDamageMultiplier(target) > 1 && (
             <p className="text-amber-400 font-mono text-xs">×2 damage — stationary/reaction-drive target // B3 p.56</p>
           )}
-          {isSurfaceFixtureDamage(effect) && !isInternalCriticalHit(effect, damageResult.net, target.currentHull, critThreshold) && (
+          {isSurfaceFixtureDamage(effect) && (
             <p className="text-amber-400 font-mono text-xs">⚠ Effect ≥ 3 — Surface Fixture roll // B3 p.58</p>
           )}
           {isInternalCriticalHit(effect, damageResult.net, target.currentHull, critThreshold) && (

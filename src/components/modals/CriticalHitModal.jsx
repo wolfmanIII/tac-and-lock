@@ -6,6 +6,7 @@
 
 import { useState } from 'react'
 import { useBattleStore } from '../../store/battleStore.js'
+import { useUIStore } from '../../store/uiStore.js'
 import {
   SURFACE_FIXTURE_TABLE,
   SURFACE_FIXTURE_EFFECTS,
@@ -28,7 +29,7 @@ function severityLabel(system, severity) {
 
 // ── Surface Fixture mode ───────────────────────────────────────────────────
 
-function SurfaceFixtureMode({ ship, onClose }) {
+function SurfaceFixtureMode({ ship, onFinish, hasNext }) {
   const addSurfaceHit = useBattleStore((s) => s.addSurfaceFixtureHit)
 
   const [roll,    setRoll]    = useState(null)
@@ -112,9 +113,9 @@ function SurfaceFixtureMode({ ship, onClose }) {
       )}
 
       <div className="flex gap-2 pt-1">
-        <button onClick={onClose}
+        <button onClick={onFinish}
           className="flex-1 py-2 text-xs font-display tracking-widest text-gunmetal-400 border border-gunmetal-700 hover:bg-gunmetal-800 rounded">
-          {applied ? 'CLOSE' : 'SKIP'}
+          {hasNext ? (applied ? 'NEXT CRITICAL →' : 'SKIP → NEXT CRITICAL') : (applied ? 'CLOSE' : 'SKIP')}
         </button>
         {system && !applied && (
           <button onClick={apply}
@@ -129,7 +130,7 @@ function SurfaceFixtureMode({ ship, onClose }) {
 
 // ── Internal Critical Hit mode ─────────────────────────────────────────────
 
-function InternalCritMode({ ship, effect: attackEffect, onClose }) {
+function InternalCritMode({ ship, effect: attackEffect, onFinish, hasNext }) {
   const addCritical = useBattleStore((s) => s.addCriticalHit)
 
   const [roll,    setRoll]    = useState(null)
@@ -217,9 +218,9 @@ function InternalCritMode({ ship, effect: attackEffect, onClose }) {
       )}
 
       <div className="flex gap-2 pt-1">
-        <button onClick={onClose}
+        <button onClick={onFinish}
           className="flex-1 py-2 text-xs font-display tracking-widest text-gunmetal-400 border border-gunmetal-700 hover:bg-gunmetal-800 rounded">
-          {applied ? 'CLOSE' : 'SKIP'}
+          {hasNext ? (applied ? 'NEXT CRITICAL →' : 'SKIP → NEXT CRITICAL') : (applied ? 'CLOSE' : 'SKIP')}
         </button>
         {system && !applied && !isMaxed && (
           <button onClick={apply}
@@ -235,12 +236,25 @@ function InternalCritMode({ ship, effect: attackEffect, onClose }) {
 // ── Root ──────────────────────────────────────────────────────────────────
 
 export function CriticalHitModal({ payload, onClose }) {
-  const { shipId, mode = 'internal', effect } = payload ?? {}
-  const ships = useBattleStore((s) => s.ships)
-  const ship  = ships.find((s) => s.id === shipId)
+  const { shipId, mode = 'internal', effect, queue = [], step = 0 } = payload ?? {}
+  const ships     = useBattleStore((s) => s.ships)
+  const openModal = useUIStore((s) => s.openModal)
+  const ship      = ships.find((s) => s.id === shipId)
 
-  if (mode === 'surface') {
-    return <SurfaceFixtureMode ship={ship} onClose={onClose} />
+  // One attack can trigger Surface Fixture then an internal crit — separate rolls, chained
+  // through the payload queue. // 2300AD B3 p.58, issue #79
+  function onFinish() {
+    if (queue.length > 0) {
+      openModal('critical-hit', { shipId, ...queue[0], queue: queue.slice(1), step: step + 1 })
+    } else {
+      onClose()
+    }
   }
-  return <InternalCritMode ship={ship} effect={effect} onClose={onClose} />
+
+  // key resets the per-step roll/applied state when the chain advances to the next step.
+  const key = `${mode}-${step}`
+  if (mode === 'surface') {
+    return <SurfaceFixtureMode key={key} ship={ship} onFinish={onFinish} hasNext={queue.length > 0} />
+  }
+  return <InternalCritMode key={key} ship={ship} effect={effect} onFinish={onFinish} hasNext={queue.length > 0} />
 }

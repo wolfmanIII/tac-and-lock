@@ -16,6 +16,7 @@ import {
   rollFullAuto,
   isSurfaceFixtureDamage,
   isInternalCriticalHit,
+  buildCritChain,
   isCriticalHit,
   getNextSeverity,
   getWeaponTraitAttackDm,
@@ -986,5 +987,40 @@ describe('getScreenDm', () => {
 
   it('SCREEN_RATINGS has the 4 documented entries (0 = None, 1-3 installed)', () => {
     expect(SCREEN_RATINGS.map((r) => r.rating)).toEqual([0, 1, 2, 3])
+  })
+})
+
+// === buildCritChain — 2300AD B3 p.58, issue #79 ===
+
+describe('buildCritChain', () => {
+  it('Effect < 3 with no killing blow triggers nothing', () => {
+    expect(buildCritChain({ effect: 2, netDamage: 5, hullCurrent: 100 })).toEqual([])
+  })
+
+  it('Effect 3–5 triggers Surface Fixture only', () => {
+    expect(buildCritChain({ effect: 4, netDamage: 5, hullCurrent: 100 }))
+      .toEqual([{ mode: 'surface', effect: 4 }])
+  })
+
+  it('Effect ≥ 6 with penetrating damage triggers Surface THEN internal (regression: internal never opened)', () => {
+    expect(buildCritChain({ effect: 7, netDamage: 5, hullCurrent: 100 }))
+      .toEqual([{ mode: 'surface', effect: 7 }, { mode: 'internal', effect: 7 }])
+  })
+
+  it('Effect ≥ 6 with zero net damage triggers Surface only (armour absorbed everything)', () => {
+    expect(buildCritChain({ effect: 7, netDamage: 0, hullCurrent: 100 }))
+      .toEqual([{ mode: 'surface', effect: 7 }])
+  })
+
+  it('Improve Critical threshold 5 makes Effect 5 trigger the internal crit', () => {
+    expect(buildCritChain({ effect: 5, netDamage: 3, hullCurrent: 100, critThreshold: 5 }))
+      .toEqual([{ mode: 'surface', effect: 5 }, { mode: 'internal', effect: 5 }])
+    expect(buildCritChain({ effect: 5, netDamage: 3, hullCurrent: 100 }))
+      .toEqual([{ mode: 'surface', effect: 5 }])
+  })
+
+  it('hull-to-zero house rule with Effect < 3 yields internal only', () => {
+    expect(buildCritChain({ effect: 1, netDamage: 100, hullCurrent: 50 }))
+      .toEqual([{ mode: 'internal', effect: 1 }])
   })
 })
