@@ -481,7 +481,7 @@ export function AttackModal({ payload, onClose }) {
     // the same way, regardless of hit/miss on the roll it fed. // 2300AD B3 p.53
     if (hasUtesSolution) updateShip(attacker.id, { utesSolutionDm: null, utesSolutionSlotIdx: null })
     // Surface Fixture and internal crits are separate rolls — open them in sequence. // B3 p.58, issue #79
-    const critChain = buildCritChain({ effect, netDamage: damageResult.net, hullCurrent: target.currentHull, critThreshold })
+    const critChain = buildCritChain({ effect, netDamage: damageResult.net, hullCurrent: target.currentHull, critThreshold, traits: weapon?.traits ?? [] })
     if (critChain.length > 0) {
       openModal('critical-hit', { shipId: target.id, ...critChain[0], queue: critChain.slice(1), step: 0 })
     }

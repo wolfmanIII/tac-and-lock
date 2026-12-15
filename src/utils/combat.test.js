@@ -1023,4 +1023,19 @@ describe('buildCritChain', () => {
     expect(buildCritChain({ effect: 1, netDamage: 100, hullCurrent: 50 }))
       .toEqual([{ mode: 'internal', effect: 1 }])
   })
+
+  // EM — B3 p.59, issue #80
+  it('EM trait adds one extra internal step after an internal crit', () => {
+    expect(buildCritChain({ effect: 7, netDamage: 5, hullCurrent: 100, traits: ['AP4', 'EM'] }))
+      .toEqual([
+        { mode: 'surface', effect: 7 },
+        { mode: 'internal', effect: 7 },
+        { mode: 'internal', effect: 7, source: 'em' },
+      ])
+  })
+
+  it('EM trait adds nothing when there is no internal crit (Surface Fixture is a separate table)', () => {
+    expect(buildCritChain({ effect: 4, netDamage: 5, hullCurrent: 100, traits: ['EM'] }))
+      .toEqual([{ mode: 'surface', effect: 4 }])
+  })
 })

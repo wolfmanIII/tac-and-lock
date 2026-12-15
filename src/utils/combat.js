@@ -425,13 +425,19 @@ export function isInternalCriticalHit(attackEffect, netDamage, hullCurrent, crit
  * Hit tables, so one attack can trigger both — surface first, then internal. // 2300AD B3 p.58
  * A single `if / else if` would always pick Surface (any Effect ≥ 6 is also ≥ 3) and the
  * internal crit would never open — issue #79.
- * @param {{ effect: number, netDamage: number, hullCurrent: number, critThreshold?: number }} params
- * @returns {Array<{ mode: 'surface' | 'internal', effect: number }>}
+ * EM trait: "an additional roll on the critical hit table whenever a critical hit is made" —
+ * one extra internal step (`source: 'em'`) after an internal crit. Scoped to internal crits
+ * only: Surface Fixture is its own table. // 2300AD B3 p.59, issue #80
+ * @param {{ effect: number, netDamage: number, hullCurrent: number, critThreshold?: number, traits?: string[] }} params
+ * @returns {Array<{ mode: 'surface' | 'internal', effect: number, source?: 'em' }>}
  */
-export function buildCritChain({ effect, netDamage, hullCurrent, critThreshold = 6 }) {
+export function buildCritChain({ effect, netDamage, hullCurrent, critThreshold = 6, traits = [] }) {
   const chain = []
   if (isSurfaceFixtureDamage(effect)) chain.push({ mode: 'surface', effect })
-  if (isInternalCriticalHit(effect, netDamage, hullCurrent, critThreshold)) chain.push({ mode: 'internal', effect })
+  if (isInternalCriticalHit(effect, netDamage, hullCurrent, critThreshold)) {
+    chain.push({ mode: 'internal', effect })
+    if (traits.includes('EM')) chain.push({ mode: 'internal', effect, source: 'em' })
+  }
   return chain
 }
 

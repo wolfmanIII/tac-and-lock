@@ -130,7 +130,7 @@ function SurfaceFixtureMode({ ship, onFinish, hasNext }) {
 
 // ── Internal Critical Hit mode ─────────────────────────────────────────────
 
-function InternalCritMode({ ship, effect: attackEffect, onFinish, hasNext }) {
+function InternalCritMode({ ship, effect: attackEffect, source, onFinish, hasNext }) {
   const addCritical = useBattleStore((s) => s.addCriticalHit)
 
   const [roll,    setRoll]    = useState(null)
@@ -160,9 +160,13 @@ function InternalCritMode({ ship, effect: attackEffect, onFinish, hasNext }) {
   return (
     <div className="p-5 space-y-4">
       <div>
-        <p className="font-display text-red-400 text-sm tracking-widest">INTERNAL CRITICAL</p>
+        <p className="font-display text-red-400 text-sm tracking-widest">
+          {source === 'em' ? 'EM CASCADE — INTERNAL CRITICAL' : 'INTERNAL CRITICAL'}
+        </p>
         <p className="font-mono text-[10px] text-gunmetal-500 mt-0.5">
-          Roll 2D on location table // Trav2022 CRB p.169–170 + 2300AD substitutions
+          {source === 'em'
+            ? 'EM trait: additional roll on the critical hit table // 2300AD B3 p.59'
+            : 'Roll 2D on location table // Trav2022 CRB p.169–170 + 2300AD substitutions'}
         </p>
         <p className="font-mono text-xs text-gunmetal-300 mt-1">{ship?.profile?.name ?? ship?.id}</p>
       </div>
@@ -236,7 +240,7 @@ function InternalCritMode({ ship, effect: attackEffect, onFinish, hasNext }) {
 // ── Root ──────────────────────────────────────────────────────────────────
 
 export function CriticalHitModal({ payload, onClose }) {
-  const { shipId, mode = 'internal', effect, queue = [], step = 0 } = payload ?? {}
+  const { shipId, mode = 'internal', effect, source, queue = [], step = 0 } = payload ?? {}
   const ships     = useBattleStore((s) => s.ships)
   const openModal = useUIStore((s) => s.openModal)
   const ship      = ships.find((s) => s.id === shipId)
@@ -256,5 +260,5 @@ export function CriticalHitModal({ payload, onClose }) {
   if (mode === 'surface') {
     return <SurfaceFixtureMode key={key} ship={ship} onFinish={onFinish} hasNext={queue.length > 0} />
   }
-  return <InternalCritMode key={key} ship={ship} effect={effect} onFinish={onFinish} hasNext={queue.length > 0} />
+  return <InternalCritMode key={key} ship={ship} effect={effect} source={source} onFinish={onFinish} hasNext={queue.length > 0} />
 }

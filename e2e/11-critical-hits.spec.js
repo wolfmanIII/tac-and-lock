@@ -93,6 +93,11 @@ test.describe('CriticalHitModal — chained steps // issue #79', () => {
     await expect(page.getByRole('button', { name: 'SKIP', exact: true })).toBeVisible()
   })
 
+  test('EM step shows the EM CASCADE header // issue #80', async ({ page }) => {
+    await openCriticalHit(page, { mode: 'internal', effect: 7, source: 'em', step: 2 })
+    await expect(page.getByText('EM CASCADE — INTERNAL CRITICAL')).toBeVisible()
+  })
+
   test('without a queue the surface step closes the modal', async ({ page }) => {
     await openCriticalHit(page, { mode: 'surface', effect: 4 })
     await page.getByRole('button', { name: 'SKIP', exact: true }).click()
