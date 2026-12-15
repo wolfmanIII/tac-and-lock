@@ -489,6 +489,7 @@ export function getReactionDriveSignatureDm(reactionDriveType) {
  *   Damage > 50% Hull          → +1
  *   Power Plant critical hit   → +1 (per B3 p.58; severity ≥ 1 counts)
  *   Electronic Warfare active  → +2 (ship has ewTarget set)
+ *   Radiator 3rd+ surface hit  → +2 (B3 p.58, issue #81)
  *
  * GM-toggle modifiers (flags on ship state):
  *   radiatorsRetracted   → −1
@@ -514,6 +515,10 @@ export function computeEffectiveSignature(ship) {
   if ((ship.criticalTracks?.powerPlant ?? 0) >= 1) mods.push(['Power Plant crit', 1])
 
   if (ship.ewTarget != null) mods.push(['EW active', 2])
+
+  // Radiator surface-fixture damage: hits 1–2 have no effect, "the third increases Signature
+  // by 2" — a single +2 that persists for hits 3+, not +2 per hit. // 2300AD B3 p.58, issue #81
+  if ((ship.surfaceFixtureTracks?.radiator ?? 0) >= 3) mods.push(['Radiator damaged (3rd hit)', 2])
 
   // Toggle flags
   if (ship.radiatorsRetracted)   mods.push(['Radiators retracted', -1])

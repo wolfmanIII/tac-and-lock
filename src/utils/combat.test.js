@@ -745,6 +745,14 @@ describe('computeEffectiveSignature', () => {
     expect(r.delta).toBe(0)
   })
 
+  it('radiator 1st/2nd surface hit → no modifier, 3rd+ → +2 once (B3 p.58, issue #81)', () => {
+    expect(computeEffectiveSignature(base({ surfaceFixtureTracks: { radiator: 2 } })).delta).toBe(0)
+    const r3 = computeEffectiveSignature(base({ surfaceFixtureTracks: { radiator: 3 } }))
+    expect(r3.delta).toBe(2)
+    expect(r3.mods.find(([l]) => l === 'Radiator damaged (3rd hit)')).toBeTruthy()
+    expect(computeEffectiveSignature(base({ surfaceFixtureTracks: { radiator: 5 } })).delta).toBe(2)
+  })
+
   it('ewTarget set → +2', () => {
     const r = computeEffectiveSignature(base({ ewTarget: 'some-ship-id' }))
     expect(r.delta).toBe(2)
