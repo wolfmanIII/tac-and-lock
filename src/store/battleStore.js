@@ -376,7 +376,7 @@ export const useBattleStore = create((set, get) => {
      */
     addShip: wh((profile, faction, startBand, color) => {
       const ship = shipFromProfile(profile, faction, startBand, color)
-      const { ships, log, round, phase, rangeBands } = get()
+      const { ships, log, round, phase, rangeBands, initiativeOrder } = get()
 
       // Register this ship's range band vs every existing ship
       const newBands = { ...rangeBands }
@@ -385,12 +385,17 @@ export const useBattleStore = create((set, get) => {
         if (!newBands[key]) newBands[key] = startBand
       }
 
+      // Initiative is rolled once, before combat (fixed order for the whole battle) — a ship
+      // added after the order exists would never get a turn, so it joins at the tail. // issue #87
+      const joinsOrder = initiativeOrder.length > 0
+
       set((s) => ({
         ships:      [...s.ships, ship],
         rangeBands: newBands,
+        initiativeOrder: joinsOrder ? [...s.initiativeOrder, ship.id] : s.initiativeOrder,
         log: [...log, makeLogEntry({
           round, phase, type: 'system',
-          message: `${profile.name} (${faction}) entered the battle at ${startBand} range.`,
+          message: `${profile.name} (${faction}) entered the battle at ${startBand} range.${joinsOrder ? ' Added at the end of the initiative order.' : ''}`,
           shipId: ship.id,
         })],
       }))
@@ -403,14 +408,33 @@ export const useBattleStore = create((set, get) => {
     removeShip: wh((shipId) => !!get().ships.find((s) => s.id === shipId), (shipId) => {
       const { log, round, phase } = get()
       const ship = get().ships.find((s) => s.id === shipId)
-      set((s) => ({
-        ships:          s.ships.filter((sh) => sh.id !== shipId),
-        initiativeOrder: s.initiativeOrder.filter((id) => id !== shipId),
-        log: [...log, makeLogEntry({
-          round, phase, type: 'system',
-          message: `${ship?.profile.name ?? shipId} removed from battle.`,
-        })],
-      }))
+      // Pair keys are `idA::idB` — drop every pair involving the removed ship.
+      const withoutShip = (record) => Object.fromEntries(
+        Object.entries(record).filter(([key]) => !key.split('::').includes(shipId)),
+      )
+      set((s) => {
+        // Removing a ship that sits before the current actor shifts everyone down one slot —
+        // decrement the pointer so the current actor keeps their turn. Removing the current
+        // actor needs no shift: the next ship slides into the same index. // issue #86
+        const removedPos = s.initiativeOrder.indexOf(shipId)
+        const currentActorIndex = removedPos !== -1 && removedPos < s.currentActorIndex
+          ? s.currentActorIndex - 1
+          : s.currentActorIndex
+        return {
+          ships: s.ships
+            .filter((sh) => sh.id !== shipId)
+            .map((sh) => sh.ewTarget === shipId ? { ...sh, ewTarget: null, ewEffect: 0 } : sh),
+          initiativeOrder: s.initiativeOrder.filter((id) => id !== shipId),
+          currentActorIndex,
+          rangeBands:     withoutShip(s.rangeBands),
+          distantPursuit: withoutShip(s.distantPursuit),
+          drones:         s.drones.filter((d) => d.ownerId !== shipId && d.targetId !== shipId),
+          log: [...log, makeLogEntry({
+            round, phase, type: 'system',
+            message: `${ship?.profile.name ?? shipId} removed from battle.`,
+          })],
+        }
+      })
     }),
 
     // === INITIATIVE ===
