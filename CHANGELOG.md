@@ -9,6 +9,48 @@ ___
 
 ___
 
+## [1.7.0] — 2026-12-15
+
+Fifth rules-fidelity audit pass against 2300AD B3 p.44–62 — issues #79–84. Found a serious
+functional bug that survived four earlier "fully closed" audit cycles: no attack could ever
+open an internal critical hit.
+
+### Fixed
+
+- **[#79](https://github.com/wolfmanIII/tac-and-lock/issues/79)** — `AttackModal` and
+  `DroneAttackModal` used `if (surface) … else if (internal)`. Any Effect ≥ 6 is also ≥ 3, so the
+  Surface Fixture branch always won and the internal Critical Hit never opened from an attack
+  (and Improve Critical's lowered threshold was inert). B3 p.58 treats them as two separate
+  rolls. New `buildCritChain()` returns the ordered steps (surface → internal → EM) and
+  `CriticalHitModal` walks them through a queue in the modal payload. The preview banners now
+  show both outcomes.
+- **[#81](https://github.com/wolfmanIII/tac-and-lock/issues/81)** — The 3rd radiator
+  Surface Fixture hit's Signature +2 existed only as data; `computeEffectiveSignature` now
+  applies it (once, for hits 3+), so it feeds the enemy Sensor Operator's check and the UI
+  breakdowns.
+- **[#84](https://github.com/wolfmanIII/tac-and-lock/issues/84)** — Help screen said the
+  Commands cap was the Captain's action budget; it is one command per level of Leadership
+  (B3 p.54). Hardened (B3 p.59) is now documented as not implemented.
+
+### Added
+
+- **[#80](https://github.com/wolfmanIII/tac-and-lock/issues/80)** — Weapon trait **EM** (B3 p.59):
+  an internal critical hit from an EM weapon (Allen BMZ-50) grants one additional internal
+  critical roll. Surface Fixture is a separate table and does not trigger it.
+- **[#82](https://github.com/wolfmanIII/tac-and-lock/issues/82)** — Per-round **heat critical**
+  reminders (B3 p.57–58): radiators retracted for more than one round, and a radiator at its
+  4th/5th hit, each owe an internal critical per round. Power is not tracked, so nothing is
+  applied automatically: the ship card shows **HEAT CRIT OWED** with ROLL CRIT (one chained step
+  per reason) or WAIVE. A heat sink ending with radiators retracted logs the "double critical
+  hits" warning.
+- **[#83](https://github.com/wolfmanIII/tac-and-lock/issues/83)** — **Laser focal array
+  deployment** (B3 p.53): ship laser arrays start retracted; the first Gunner check from a slot
+  (Firing Solution step 3 or any Point Defence mode) takes DM−2 for that round only, then the
+  array stays deployed. GM toggle "LASER ARRAYS" in the ship sheet. Saves from before this
+  version load with arrays treated as deployed.
+
+___
+
 ## [1.6.1] — 2026-09-09
 
 Fourth rules-fidelity audit pass against 2300AD B3 p.52–62 — issues #69–78, six parallel audit

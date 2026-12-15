@@ -6,13 +6,13 @@
 
 ## Stato Attuale
 
-**Versione**: 1.6.1
+**Versione**: 1.7.0
 
 **Test**: 622 unit test (Vitest, 7 file) e 246 test E2E (Playwright, 11 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
 
 **Issue tracker**: nessuna issue aperta. **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
-tutte risolte, non ancora rilasciate (nessun bump versione, nessun push). Bug grave trovato anche
+tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche
 dopo quattro audit "chiusi": **#79** — `AttackModal`/`DroneAttackModal` usavano
 `if (surface) … else if (internal)`, e ogni Effect ≥ 6 è anche ≥ 3, quindi **nessun attacco apriva
 mai un crit interno** (Improve Critical inerte); gli E2E non lo vedevano perché aprivano il modal
@@ -150,8 +150,6 @@ mai discusse con l'utente:
   GM-applicato manualmente, non automatico)
 - Ship catalog espanso (`data/shipCatalog.js`)
 - Nuovo giro di audit rules-fidelity se emergono dubbi durante il play-test
-- Decidere bump versione (1.6.2 / 1.7.0) e push dei commit dell'audit 5; rigenerare
-  `field-manual.pdf` al bump
 
 ---
 
