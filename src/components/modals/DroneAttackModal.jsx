@@ -248,8 +248,9 @@ export function DroneAttackModal({ payload, onClose }) {
     // per-mount Targeting System hardware check — B3 p.62, issue #25.
     const fireControlDm = getFireControlDm(target.software)
     const targetingSystemDm = getTargetingSystemDm(interceptWeaponSlot)
-    const total = gunnerSkill + dexDm + pdDm + fireControlDm + targetingSystemDm + interceptArrayDm
-    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Point Defence', pdDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : [])], total }
+    const commandDm = getCommandDm(target, interceptGunnerRole) // B3 p.54
+    const total = gunnerSkill + dexDm + pdDm + fireControlDm + targetingSystemDm + interceptArrayDm + commandDm
+    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Point Defence', pdDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : []), ...(commandDm !== 0 ? [['Command (Captain)', commandDm]] : [])], total }
   }, [target, interceptWeapon, interceptWeaponSlot, interceptGunnerRole, useComputerMode, interceptArrayDm])
 
   function rollPd() {
@@ -290,8 +291,9 @@ export function DroneAttackModal({ payload, onClose }) {
     const fireControlDm = getFireControlDm(target.software)
     const targetingSystemDm = getTargetingSystemDm(interceptWeaponSlot)
     const pdTraitDm = getPointDefenceTraitAttackDm(interceptWeapon?.traits, drone?.currentBand)
-    const total = gunnerSkill + dexDm + fireControlDm + targetingSystemDm + pdTraitDm + interceptArrayDm
-    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['Point Defence trait', pdTraitDm], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : [])], total }
+    const commandDm = getCommandDm(target, interceptGunnerRole) // B3 p.54
+    const total = gunnerSkill + dexDm + fireControlDm + targetingSystemDm + pdTraitDm + interceptArrayDm + commandDm
+    return { rows: [['Gunner skill', gunnerSkill], ['DEX DM', dexDm], ['Fire Control', fireControlDm], ['Targeting System', targetingSystemDm], ['Point Defence trait', pdTraitDm], ...(interceptArrayDm !== 0 ? [['Array deploying', interceptArrayDm]] : []), ...(commandDm !== 0 ? [['Command (Captain)', commandDm]] : [])], total }
   }, [target, interceptWeapon, interceptWeaponSlot, interceptGunnerRole, drone, useComputerMode, interceptArrayDm])
 
   function rollEngage() {
@@ -321,7 +323,8 @@ export function DroneAttackModal({ payload, onClose }) {
     if (!owner) return { skill: 0, intDm: 0, total: 0 }
     const skill = getAssignedSkill('engineer', owner.crewAssignments, owner.crew)
     const intDm = getCharDM(getAssignedCharacteristic('engineer', owner.crewAssignments, owner.crew))
-    return { skill, intDm, total: skill + intDm }
+    const commandDm = getCommandDm(owner, 'engineer') // B3 p.54
+    return { skill, intDm, commandDm, total: skill + intDm + commandDm }
   }, [owner])
 
   // Step 1: no Effect band given in B3 for this assist — raw Effect (min 0), same pattern
@@ -350,12 +353,14 @@ export function DroneAttackModal({ payload, onClose }) {
     if (sensorMode === 'handoff') {
       const skill = getAssignedSkill('sensor_operator', owner.crewAssignments, owner.crew)
       const intDm = getCharDM(getAssignedCharacteristic('sensor_operator', owner.crewAssignments, owner.crew))
-      const total = skill + intDm + sig.effective + sensorQDm + timeLagDm + evasionDm + sensorAssistDm
+      const commandDm = getCommandDm(owner, 'sensor_operator') // B3 p.54
+      const total = skill + intDm + sig.effective + sensorQDm + timeLagDm + evasionDm + sensorAssistDm + commandDm
       return {
         rows: [
           ['Sensors skill', skill], ['INT DM', intDm], ['Target Signature', sig.effective],
           ['Sensor quality', sensorQDm], ['Time-lag', timeLagDm], ['Target evasion', evasionDm],
           ...(sensorAssistDm !== 0 ? [['Engineer assist', sensorAssistDm]] : []),
+          ...(commandDm !== 0 ? [['Command (Captain)', commandDm]] : []),
         ],
         total,
       }
@@ -368,13 +373,15 @@ export function DroneAttackModal({ payload, onClose }) {
     // link) but not to a hand-off above, per B3's own exemption. // issue #49
     const skill = getAssignedSkill('remote_pilot', owner.crewAssignments, owner.crew)
     const dexDm = getCharDM(getAssignedCharacteristic('remote_pilot', owner.crewAssignments, owner.crew, 'DEX'))
-    const total = skill + dexDm + sig.effective + timeLagDm - 2 + DRONE_PILOT_DM + evasionDm + sensorAssistDm + lightspeedLagDm
+    const commandDm = getCommandDm(owner, 'remote_pilot') // B3 p.54
+    const total = skill + dexDm + sig.effective + timeLagDm - 2 + DRONE_PILOT_DM + evasionDm + sensorAssistDm + lightspeedLagDm + commandDm
     return {
       rows: [
         ['Remote Pilot skill', skill], ['DEX DM', dexDm], ['Target Signature', sig.effective],
         ['Time-lag', timeLagDm], ['Self-generated', -2], ['Drone Pilot bonus', DRONE_PILOT_DM], ['Target evasion', evasionDm],
         ...(sensorAssistDm !== 0 ? [['Engineer assist', sensorAssistDm]] : []),
         ['Lightspeed lag', lightspeedLagDm],
+        ...(commandDm !== 0 ? [['Command (Captain)', commandDm]] : []),
       ],
       total,
     }
@@ -412,13 +419,15 @@ export function DroneAttackModal({ payload, onClose }) {
     const skill = getAssignedSkill('remote_pilot', owner.crewAssignments, owner.crew)
     const dexDm = getCharDM(getAssignedCharacteristic('remote_pilot', owner.crewAssignments, owner.crew, 'DEX'))
     const tacSpeed = weapon?.tacSpeed ?? 0
-    const total = skill + dexDm + tacSpeed + DRONE_PILOT_DM + step1CarryEffect + pilotAssistDm + lightspeedLagDm
+    const commandDm = getCommandDm(owner, 'remote_pilot') // B3 p.54
+    const total = skill + dexDm + tacSpeed + DRONE_PILOT_DM + step1CarryEffect + pilotAssistDm + lightspeedLagDm + commandDm
     return {
       rows: [
         ['Remote Pilot skill', skill], ['DEX DM', dexDm], ['Drone TAC Speed', tacSpeed],
         ['Drone Pilot bonus', DRONE_PILOT_DM], ['Carry (Step 1)', step1CarryEffect],
         ...(pilotAssistDm !== 0 ? [['Engineer assist (TAC Speed)', pilotAssistDm]] : []),
         ['Lightspeed lag', lightspeedLagDm], // always Remote Pilot — no hand-off exemption here // B3 p.55, issue #49
+        ...(commandDm !== 0 ? [['Command (Captain)', commandDm]] : []),
       ],
       total,
     }
@@ -694,6 +703,9 @@ export function DroneAttackModal({ payload, onClose }) {
               Engineer assist (optional) · Routine (8+) · Engineer (power) · INT
               {ownerBudget.engineer <= 0 && <span className="text-red-400 normal-case"> — Engineer has no actions left this round</span>}
             </p>
+            {engineerAssistDms.commandDm !== 0 && (
+              <p className="font-mono text-[10px] text-bronze-400">incl. Command DM{fmtDm(engineerAssistDms.commandDm)}</p>
+            )}
             <RollBlock dm={engineerAssistDms.total} onRoll={rollSensorAssist} onManual={manualSensorAssist}
               result={sensorAssistResult} target={8} disabled={ownerBudget.engineer <= 0} />
           </div>
@@ -743,6 +755,9 @@ export function DroneAttackModal({ payload, onClose }) {
               Engineer assist (optional) · Routine (8+) · Engineer (power) · INT
               {ownerBudget.engineer <= 0 && <span className="text-red-400 normal-case"> — Engineer has no actions left this round</span>}
             </p>
+            {engineerAssistDms.commandDm !== 0 && (
+              <p className="font-mono text-[10px] text-bronze-400">incl. Command DM{fmtDm(engineerAssistDms.commandDm)}</p>
+            )}
             <RollBlock dm={engineerAssistDms.total} onRoll={rollPilotAssist} onManual={manualPilotAssist}
               result={pilotAssistResult} target={8} disabled={ownerBudget.engineer <= 0} />
           </div>

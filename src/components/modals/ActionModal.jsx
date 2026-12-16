@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react'
 import { useBattleStore } from '../../store/battleStore.js'
 import { CREW_ACTIONS } from '../../data/crewActions.js'
-import { CREW_SKILLS, getCaptainLeadershipSkill } from '../../utils/crew.js'
-import { roll2D6, formatCheckResult } from '../../utils/dice.js'
+import { CREW_SKILLS, getCaptainLeadershipSkill, getCommandDm } from '../../utils/crew.js'
+import { roll2D6, formatCheckResult, fmtDm } from '../../utils/dice.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
 
 /** Roles a Captain can target with a Command — every crew role except themself. // 2300AD B3 p.54 */
@@ -183,10 +183,15 @@ export function ActionModal({ payload, onClose }) {
 
   // CRB p.175 checkbox modifiers + the free-typed override + the carry-over above, combined
   // into one net DM applied to the flat 2D6 roll below. // issue #48, #54
+  // Command DM covers every check of the commanded role; both boarding rolls are the
+  // marines'. // 2300AD B3 p.54
+  const actionRole = action ? ACTION_ROLE[action.id] : null
+  const commandDm  = ship && actionRole ? getCommandDm(ship, actionRole) : 0
+
   const boardingTotalMods = boardingChecklistDm({
     armour: boardingArmour, weaponry: boardingWeaponry, skillsTactics: boardingSkillsTactics,
     numbers: boardingNumbers, noMarines: boardingNoMarines,
-  }) + boardingRollMods + boardingCarryDm
+  }) + boardingRollMods + boardingCarryDm + commandDm
 
   function rollBoardingFlat() {
     const dice = roll2D6()
@@ -207,7 +212,7 @@ export function ActionModal({ payload, onClose }) {
   function doRoll() {
     if (!action) return
     const dice  = roll2D6()
-    const total = dice[0] + dice[1] + skillLevel + encryptedCommsDm
+    const total = dice[0] + dice[1] + skillLevel + encryptedCommsDm + commandDm
     const result = formatCheckResult(total, action.difficulty)
     setRollResult({ ...result, dice, total })
     setBoardingHullDamage(null)
@@ -488,6 +493,9 @@ export function ActionModal({ payload, onClose }) {
           {/* Boarding Action — flat 2D+mods both sides, no skill check // Trav2022 CRB p.175 */}
           {action.id === 'boarding_action' && (
             <div className="space-y-3">
+              {commandDm !== 0 && (
+                <p className="text-[10px] font-mono text-bronze-400">Command (Captain) DM{fmtDm(commandDm)} included // B3 p.54</p>
+              )}
               {boardingCarryDm !== 0 && (
                 <p className="text-[10px] font-mono text-bronze-400 bg-bronze-950/30 border border-bronze-800/50 rounded px-2 py-1">
                   Carrying {boardingCarryDm > 0 ? '+' : ''}{boardingCarryDm} into this round from the previous boarding result // CRB p.175
@@ -561,6 +569,9 @@ export function ActionModal({ payload, onClose }) {
               result into the attacker's Boarding Action modal as DEFENDER TOTAL. // Trav2022 CRB p.175 */}
           {action.id === 'repel_boarders' && (
             <div className="space-y-1.5">
+              {commandDm !== 0 && (
+                <p className="text-[10px] font-mono text-bronze-400">Command (Captain) DM{fmtDm(commandDm)} included // B3 p.54</p>
+              )}
               {boardingCarryDm !== 0 && (
                 <p className="text-[10px] font-mono text-bronze-400 bg-bronze-950/30 border border-bronze-800/50 rounded px-2 py-1">
                   Carrying {boardingCarryDm > 0 ? '+' : ''}{boardingCarryDm} into this round from the previous boarding result // CRB p.175
@@ -627,9 +638,14 @@ export function ActionModal({ payload, onClose }) {
                   {target?.profile?.name} has Encrypted Comms — DM{encryptedCommsDm} to this roll // B3 p.58
                 </p>
               )}
-              {manualMode && <DiceInput dm={skillLevel + encryptedCommsDm} onChange={onManual} />}
+              {manualMode && <DiceInput dm={skillLevel + encryptedCommsDm + commandDm} onChange={onManual} />}
+              {commandDm !== 0 && (
+                <p className="text-[10px] font-mono text-bronze-400">
+                  Command (Captain) DM{fmtDm(commandDm)} applied to this roll // B3 p.54
+                </p>
+              )}
               <p className="text-[9px] font-mono text-gunmetal-600">
-                Acting out of the Captain's declared order: apply DM−1 manually // 2300AD B3 p.53
+                Acting out of the Captain's declared order: mark it in Crew Discipline (DM−1) // 2300AD B3 p.53
               </p>
             </>
           )}
