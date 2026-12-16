@@ -7,6 +7,12 @@ ___
 
 ## [Unreleased]
 
+___
+
+## [1.7.3] — 2026-12-16
+
+Drone model choices closed — issues #94, #95.
+
 ### Added
 
 - **[#95](https://github.com/wolfmanIII/tac-and-lock/issues/95)** — A targeted ship can Open against an incoming drone (opposed Pilot check, from the Manoeuvre modal).

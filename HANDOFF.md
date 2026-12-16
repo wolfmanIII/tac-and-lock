@@ -6,7 +6,7 @@
 
 ## Stato Attuale
 
-**Versione**: 1.7.2
+**Versione**: 1.7.3
 
 **Test**: 628 unit test (Vitest, 7 file) e 264 test E2E (Playwright, 13 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
@@ -26,7 +26,7 @@ test tool (vitest 5, jsdom 31, jest-dom 8). Ora 260 test E2E (13 spec file), lin
 turno — la HUD blocca avanzamento stage/round finché ci sono droni in range (anche in `initiative`
 a inizio round), quindi gateare il bottone manda la battaglia in deadlock.
 
-**Due scelte di modello chiuse (non ancora rilasciate)**: #94 — i droni di una nave distrutta
+**Due scelte di modello chiuse (v1.7.3)**: #94 — i droni di una nave distrutta
 perdono il controllo (B3 p.53); #95 — il bersaglio può fare Open contro un drone con check
 contrapposto (B3 p.54–55). Semplificazione residua: `ownerBand` non cambia con l'Open e ricresce
 quando il drone torna a chiudere (incide solo sul lag DM−1 a Long+).
