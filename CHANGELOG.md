@@ -7,6 +7,10 @@ ___
 
 ## [Unreleased]
 
+___
+
+## [1.7.2] — 2026-12-16
+
 Eighth audit pass (ship cards, drone tracker) — issues #90, #92, #93.
 
 ### Fixed

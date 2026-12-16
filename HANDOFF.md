@@ -6,9 +6,9 @@
 
 ## Stato Attuale
 
-**Versione**: 1.7.1
+**Versione**: 1.7.2
 
-**Test**: 622 unit test (Vitest, 7 file) e 256 test E2E (Playwright, 12 spec file) — entrambe
+**Test**: 622 unit test (Vitest, 7 file) e 260 test E2E (Playwright, 13 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
 
 **Issue tracker**: nessuna issue aperta. **Sesto e settimo audit (2026-12-15/16)**: #85–89,
@@ -18,7 +18,7 @@ diventa `boardingDm` al round successivo), check crew fallito che non spendeva l
 Dipendenze aggiornate (solo minor/patch).
 
 **Ottavo audit (2026-12-16)**: #90, #92, #93 (badge Crew Discipline, nave distrutta nel menu
-contestuale, log endurance droni), in `[Unreleased]` del CHANGELOG — non ancora rilasciate.
+contestuale, log endurance droni), rilasciate come v1.7.2.
 Debito precedente chiuso: audit di `ShipBentoCard`/`DroneTracker`, 3 warning oxlint, major dei
 test tool (vitest 5, jsdom 31, jest-dom 8). Ora 260 test E2E (13 spec file), lint pulito.
 

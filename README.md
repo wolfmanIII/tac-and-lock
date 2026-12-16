@@ -1,6 +1,6 @@
 # TAC & LOCK — Space Combat Simulator
 
-## Version 1.7.1
+## Version 1.7.2
 
 > Virtual tabletop tool for **2300AD** space combat (Mongoose Publishing, 2021).  
 > GM-operated · browser-only · no installation required.
