@@ -28,12 +28,12 @@ a inizio round), quindi gateare il bottone manda la battaglia in deadlock.
 
 **Due scelte di modello chiuse (v1.7.3)**: #94 — i droni di una nave distrutta
 perdono il controllo (B3 p.53); #95 — il bersaglio può fare Open contro un drone con check
-contrapposto (B3 p.54–55). Semplificazione residua: `ownerBand` non cambia con l'Open e ricresce
-quando il drone torna a chiudere (incide solo sul lag DM−1 a Long+).
+contrapposto (B3 p.54–55). Regola su `ownerBand`: vedi nota sotto.
 
-**Da verificare (pre-esistente, non toccato)**: il DM di Commands (B3 p.54) è applicato solo a
-Gunner, Evade e Open/Close. Non ai check Sensor/Pilot della Firing Solution (nave e drone), né a
-Engineer e alle azioni crew di `ActionModal`.
+**Dopo la v1.7.3 (non rilasciato)**: il DM di Commands (B3 p.54) ora vale per ogni check del ruolo
+destinatario; un drone che chiude con check Pilot fa crescere `ownerBand` (decisione di progetto,
+B3 non definisce la geometria). Test: 628 unit, 269 E2E (14 spec file). `field-manual.pdf` da
+rigenerare al prossimo rilascio.
 
 **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
 tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche

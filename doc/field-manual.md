@@ -238,7 +238,7 @@ Right-click a ship → **Attack…**
 | Weapon trait Ortillery | +4 vs. a target on a planetary surface (with or without atmosphere, not in flight) // B3 p.59 |
 | Effect from Step 2 | Positive Effect carries forward |
 | EW jamming | −1 (Effect 1–4) / −2 (Effect 5–6) / +1 if the jammer badly failed (Effect ≤−5) |
-| Command (Captain) | +commandBonus, only if the Captain's Command from last round targeted `gunner_turret` (see §9) |
+| Command (Captain) | +commandBonus, if the Captain's Command this round targeted the firing Gunner role (see §9) |
 | Weapon trait Accurate | +1 |
 | Weapon trait Slow | −2 |
 | Evasion | evasionDm (negative, defender reaction — see §8 Evade) |
@@ -311,7 +311,7 @@ Select the action type, choose applicable target/options, roll (if required), th
 
 | Action | Check | Effect |
 | ------ | ----- | ------ |
-| **Commands** | Routine (8+) Leadership INT/SOC | Order one crew role. Effect 1–4 → DM+1, Effect 5–6 → DM+2 to their actions. Active **immediately, this round** — the Captain acts first among the crew, so a Command issued early in the ship's turn is already available to that role's actions later the same round. Resets at the start of the next round if not re-issued. Auto-applied if targeting `gunner_turret` (Step 3 Gunner check) or `pilot` (Evade roll); for other roles the GM adds it manually. **Crew Discipline** (issue #39): mark a role as having disobeyed the order instead of receiving it — DM−1 to their actions this round, no check, doesn't consume the Captain's Leadership cap. // 2300AD B3 p.54 |
+| **Commands** | Routine (8+) Leadership INT/SOC | Order one crew role. Effect 1–4 → DM+1, Effect 5–6 → DM+2 to their actions. Active **immediately, this round** — the Captain acts first among the crew, so a Command issued early in the ship's turn is already available to that role's actions later the same round. Resets at the start of the next round if not re-issued. Applied automatically to **every check the targeted role makes** this round: all Firing Solution steps (ship and drone), Engineer assists, Point Defence, Operate UTES Array, Evade, Open/Close, Crew Action checks and both Boarding Action totals. Computer-run PDC has no crew, so no Command applies. **Crew Discipline** (issue #39): mark a role as having disobeyed the order instead of receiving it — DM−1 to their actions this round, no check, doesn't consume the Captain's Leadership cap. // 2300AD B3 p.54 |
 | **Tactics Assist** | Difficult (10+) Tactics(naval) INT | Optional inline roll inside the Attack modal's Step 3 — adds its Effect to that single Gunner check only. Distinct from Commands, stacks with it. |
 
 ### Engineer
@@ -417,6 +417,8 @@ Once a ship's own drone reaches Close/Adjacent range, right-click that ship → 
 | 3 — Gunner | — | Difficult (10+) | +Fire Control, +range DM at drone's current band, +carry from Step 2, +target's reactive DMs, +lightspeed lag |
 
 **Lightspeed lag** (B3 p.55, issue #49): DM−1 to a drone's own actions once it's Long range or farther from its *controlling ship* (not its target — that's the Step 1 time-lag above). A hand-off Sensor check is exempt (per B3's own text); self-generated Sensor, Position Vessel, and Gunner are not.
+
+**Distance from the controlling ship** (project ruling, B3 does not define this geometry): it grows one band per round while the drone closes automatically, and by the bands covered when the drone closes through an opposed Pilot check. A target opening the range moves itself, so the drone's distance from its controller does not change.
 
 ### Outrunning a Drone
 

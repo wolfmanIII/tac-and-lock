@@ -33,7 +33,7 @@ B3 p.53 descrive un'economia di azioni **per membro d'equipaggio**, senza fasi r
    anche con azioni residue — poi passa alla nave successiva in iniziativa.
 ```
 
-Il Capitano può anche **Issue Order** (B3 p.53, paragrafo introduttivo): spende una propria azione per dare **+1 azione** (non un DM) a un altro ruolo, questo round — distinto da **Commands** (B3 p.54, DM+1/+2, si attiva al round successivo — vedi nota aperta al §12).
+Il Capitano può anche **Issue Order** (B3 p.53, paragrafo introduttivo): spende una propria azione per dare **+1 azione** (non un DM) a un altro ruolo, questo round — distinto da **Commands** (B3 p.54, DM+1/+2, attivo immediatamente questo round — vedi §12).
 
 Una volta che ogni nave ha terminato il proprio turno, se ci sono ancora navi in combattimento, il round ricomincia (nuova Iniziativa, budget azioni ricalcolato per ogni nave).
 
@@ -623,7 +623,7 @@ attaccare.
 
 ### Captain
 
-- **Commands**: Routine (8+) Leadership **INT o SOC**. Effect 1–4: DM+1 a un membro crew scelto (un ruolo). Effect 5–6: DM+2. Cap per round = `ship.actionsRemaining.captain` (skill Leadership del Capitano assegnato), condiviso con Tactics assist e Issue Order. Attivo **immediatamente, questo round** — B3 dice letteralmente "for that combat round"; il Capitano "always acts first among the crew" (B3 p.53), quindi un Command dato presto nel turno della nave è già disponibile per le azioni successive dello stesso round degli altri ruoli. Salvato per-nave come `commandBonus`, azzerato a inizio round successivo se non riemesso. Applicato automaticamente se il target è `gunner_turret` (AttackModal) o `pilot` (ManoeuvreModal evasione); per gli altri ruoli il GM lo somma a mano.
+- **Commands**: Routine (8+) Leadership **INT o SOC**. Effect 1–4: DM+1 a un membro crew scelto (un ruolo). Effect 5–6: DM+2. Cap per round = `ship.actionsRemaining.captain` (skill Leadership del Capitano assegnato), condiviso con Tactics assist e Issue Order. Attivo **immediatamente, questo round** — B3 dice letteralmente "for that combat round"; il Capitano "always acts first among the crew" (B3 p.53), quindi un Command dato presto nel turno della nave è già disponibile per le azioni successive dello stesso round degli altri ruoli. Salvato per-nave come `commandBonus`, azzerato a inizio round successivo se non riemesso. B3 p.54 dice "to their actions", senza eccezioni: applicato automaticamente a **ogni check** del ruolo destinatario (Firing Solution nave e drone, assist Engineer, Point Defence, Operate UTES Array, Evade, Open/Close, check di `ActionModal`, entrambi i totali di Boarding per `marine`). Il PDC computer-run non ha equipaggio: nessun Command.
 
   **Crew che disobbedisce (issue #39)**: B3 p.53 e p.54 (testo identico ripetuto) — "Crew members who disobey the order suffer DM-1 to their actions for that combat round". Nessun check, nessuna azione spesa (è la scelta del membro d'equipaggio disobbediente, non un'azione del Capitano) — pannello "CREW DISCIPLINE" in `ActionModal.jsx`, `markDisobeyed()` chiama direttamente `applyCommand(shipId, role, -1)`, stesso slot `commandBonus[]` di un Command normale (lo sostituisce se il ruolo aveva già un DM+1/+2 questo round). **Non conta** per il cap Leadership del Capitano (`issuedCommands` in `ActionModal.jsx` filtra `dm > 0`). La regola generica di p.53 ("act out of turn" indipendentemente da un Command emesso) resta non implementata — ambigua in questo motore, che non impone un ordine d'azione rigido all'interno del turno nave (nessuna fase Manoeuvre/Attack/Actions, vedi Round Structure sopra).
 
@@ -775,6 +775,8 @@ skill check a farli sparire.
 Distinta dalla Sensor Time-lag (§8, B3 p.47) — quella dipende dalla distanza **drone↔bersaglio** (`drone.currentBand`), rilevamento sensori. Questa dipende dalla distanza **drone↔nave controllante** (`drone.ownerBand`, campo nuovo — nessun impatto su export/autosave, `drones[]` è già salvato per intero come array). DM piatto **−1**, non una tabella graduata (B3 non ne fornisce una per VeryLong/Distant): soglia interpretata come Long **e oltre** (Long/VeryLong/Distant), non il solo Long isolato — scelta esplicita dato che B3 non fornisce un valore più fine per le fasce oltre Long.
 
 `ownerBand` parte da `'Adjacent'` al lancio e cresce di una fascia per round in parallelo a `currentBand` che si avvicina al bersaglio (stessa cadenza di `advanceDroneOneRound` in `battleStore.js`), fermandosi lo stesso round in cui anche `currentBand` si ferma (drone arrivato a Close/Adjacent dal bersaglio). `getDroneLightspeedLagDm(ownerBand)` in `data/rangeBands.js`.
+
+**Chiusura volontaria (decisione di progetto, B3 non definisce questa geometria)**: se il drone chiude tramite check Pilot contrapposto (Open fallito, `manoeuvreDrone`), `ownerBand` cresce delle fasce effettivamente percorse, come nella chiusura automatica. Se il bersaglio apre con successo, è lui che si muove: `ownerBand` non cambia.
 
 **Non** si applica a Point Defence/Engage (§11/§12) — quelle sono azioni della nave bersaglio *contro* il drone, non un'azione del drone/Remote Pilot stesso.
 
