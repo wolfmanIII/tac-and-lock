@@ -9,6 +9,27 @@ ___
 
 ___
 
+## [1.7.1] — 2026-12-16
+
+Sixth and seventh audit passes (initiative, roster, boarding, crew actions) — issues #85–89.
+
+### Fixed
+
+- **[#85](https://github.com/wolfmanIII/tac-and-lock/issues/85)** — The initiative-order log entry was blank (wrong `makeLogEntry` signature).
+- **[#86](https://github.com/wolfmanIII/tac-and-lock/issues/86)** — Removing a ship mid-combat could skip the current actor; its range pairs, pursuit
+  entries, drones and EW links are now cleared too.
+- **[#87](https://github.com/wolfmanIII/tac-and-lock/issues/87)** — A ship added mid-combat never got an initiative slot; it now joins the end of the order.
+- **[#88](https://github.com/wolfmanIII/tac-and-lock/issues/88)** — Boarding carry-over DM was zeroed at the round change. It now applies to the next
+  round, is consumed by the Boarding Action and expires after one round.
+- **[#89](https://github.com/wolfmanIII/tac-and-lock/issues/89)** — A failed crew check could not be applied, so the action was never spent.
+
+### Changed
+
+- Dependencies updated within semver ranges, clearing 9 `npm audit` advisories (all in
+  development tooling).
+
+___
+
 ## [1.7.0] — 2026-12-15
 
 Fifth rules-fidelity audit pass against 2300AD B3 p.44–62 — issues #79–84. Found a serious

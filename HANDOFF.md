@@ -1,17 +1,27 @@
 # TAC & LOCK — Handoff Document
 
-> Stato del progetto al 2026-12-15. Da leggere all'inizio di ogni nuova sessione prima di iniziare.
+> Stato del progetto al 2026-12-16. Da leggere all'inizio di ogni nuova sessione prima di iniziare.
 
 ---
 
 ## Stato Attuale
 
-**Versione**: 1.7.0
+**Versione**: 1.7.1
 
-**Test**: 622 unit test (Vitest, 7 file) e 246 test E2E (Playwright, 11 spec file) — entrambe
+**Test**: 622 unit test (Vitest, 7 file) e 256 test E2E (Playwright, 12 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
 
-**Issue tracker**: nessuna issue aperta. **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
+**Issue tracker**: nessuna issue aperta. **Sesto e settimo audit (2026-12-15/16)**: #85–89,
+rilasciate come v1.7.1 — log iniziativa vuoto (#85), rimozione/aggiunta nave a combattimento in
+corso (#86, #87), DM carry-over boarding azzerato al cambio round (#88: ora `boardingDmNextRound`
+diventa `boardingDm` al round successivo), check crew fallito che non spendeva l'azione (#89).
+Dipendenze aggiornate (solo minor/patch).
+
+**Debito noto**: `ShipBentoCard` e `DroneTracker` mai sottoposti ad audit; 3 warning oxlint
+`set-state-in-effect` (`AddShipModal`, `HUD`, `AttackModal`); major non aggiornati (vitest 5,
+jsdom 31, jest-dom 8); `public/field-manual.pdf` non rigenerato per 1.7.1.
+
+**Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
 tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche
 dopo quattro audit "chiusi": **#79** — `AttackModal`/`DroneAttackModal` usavano
 `if (surface) … else if (internal)`, e ogni Effect ≥ 6 è anche ≥ 3, quindi **nessun attacco apriva
