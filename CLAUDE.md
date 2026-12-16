@@ -121,6 +121,11 @@ Distinta dalla Sensor Time-lag sopra: quella dipende dalla distanza **drone↔be
 
 Si applica a: Step 1 **self-generated** (Remote Pilot's Piloting action) — non allo hand-off, esplicitamente esente per testo B3 ("can be handed off... Drones at Long range have..."); Step 2 (Position Vessel, sempre Remote Pilot); Step 3 (Gunner, sempre Remote Pilot). **Non** si applica a Point Defence/Engage — quelle sono azioni della nave bersaglio contro il drone, non un'azione del drone/Remote Pilot stesso.
 
+### Drone: controllo e Open — 2300AD B3 p.53–55, issue #94/#95
+
+- **Proprietario distrutto**: i droni sono *"remotely-controlled craft operated from a ship"* (p.53) e ogni azione passa dal Remote Pilot. `applyDamage` mette `detonated: true` sui droni attivi della nave distrutta (voce di log "control lost"). B3 non prevede il passaggio di controllo a un alleato per i droni (l'hand-off riguarda *"some functions, like using sensors"*) — non implementato. Riparare il relitto non li ripristina.
+- **Open contro un drone**: le Pilot action dei droni sono *"the same as for pilots of larger vessels"*, con Electronics (remote ops) e DM+2 (p.55). L'Open contro la nave madre non sposta il drone: serve un check contrapposto bersaglio↔drone (`DroneOpenSection.jsx`, dentro `ManoeuvreModal`), costo 1 azione Pilot del bersaglio. Lato drone: `getDronePilotCheckDms` (remote ops + DEX + TAC Speed drone + 2 + lightspeed lag + Command). Effect > 0 allontana il drone; Effect < 0 lo avvicina "if desired" (`manoeuvreDrone`, non tocca `ownerBand`). Fuori range, il drone riprende la chiusura automatica di 1 fascia/round.
+
 ### Firing Solution (Task Chain) — 2300AD B3 p.56
 
 L'attacco in 2300AD è una catena di check interdipendenti. Ogni Effect positivo si trasferisce come DM al check successivo.

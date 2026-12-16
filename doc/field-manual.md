@@ -418,6 +418,14 @@ Once a ship's own drone reaches Close/Adjacent range, right-click that ship → 
 
 **Lightspeed lag** (B3 p.55, issue #49): DM−1 to a drone's own actions once it's Long range or farther from its *controlling ship* (not its target — that's the Step 1 time-lag above). A hand-off Sensor check is exempt (per B3's own text); self-generated Sensor, Position Vessel, and Gunner are not.
 
+### Outrunning a Drone
+
+On the targeted ship's turn: right-click it → **Manoeuvre…** → **Open from incoming drone**. Opposed Pilot (DEX) check between the ship and the drone; the drone rolls Electronics (remote ops) with its own TAC Speed, DM+2 and any lightspeed lag. Costs the ship one Pilot action. Success pushes the drone out by the Effect; on failure the drone may close by the same amount. Opening from the launching ship does not move the drone. // B3 p.54–55
+
+### Losing the Controller
+
+A drone whose launching ship is destroyed loses control and goes inert. // B3 p.53
+
 ### Point Defence
 
 Resolved inline, at the top of the same modal, before the Firing Solution — one drone at a time. See §8. Success destroys that drone before it can attack.

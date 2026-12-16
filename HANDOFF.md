@@ -8,7 +8,7 @@
 
 **Versione**: 1.7.2
 
-**Test**: 622 unit test (Vitest, 7 file) e 260 test E2E (Playwright, 13 spec file) — entrambe
+**Test**: 628 unit test (Vitest, 7 file) e 264 test E2E (Playwright, 13 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
 
 **Issue tracker**: nessuna issue aperta. **Sesto e settimo audit (2026-12-15/16)**: #85–89,
@@ -24,11 +24,12 @@ test tool (vitest 5, jsdom 31, jest-dom 8). Ora 260 test E2E (13 spec file), lin
 
 **#91 chiusa come non valida**: il bottone "IN RANGE" di `DroneTracker` è volutamente libero dal
 turno — la HUD blocca avanzamento stage/round finché ci sono droni in range (anche in `initiative`
-a inizio round), quindi gateare il bottone manda la battaglia in deadlock. Aperto, mai deciso: il
-drone di una nave distrutta si risolve ancora coi budget del proprietario.
+a inizio round), quindi gateare il bottone manda la battaglia in deadlock.
 
-**Limite noto, non toccato**: un drone già a Close/Adjacent resta lì anche se il bersaglio si
-allontana con Open (`advanceDroneOneRound` non guarda le manovre) — scelta di modello da discutere.
+**Due scelte di modello chiuse (non ancora rilasciate)**: #94 — i droni di una nave distrutta
+perdono il controllo (B3 p.53); #95 — il bersaglio può fare Open contro un drone con check
+contrapposto (B3 p.54–55). Semplificazione residua: `ownerBand` non cambia con l'Open e ricresce
+quando il drone torna a chiudere (incide solo sul lag DM−1 a Long+).
 
 **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
 tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche

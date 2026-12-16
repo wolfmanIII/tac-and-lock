@@ -7,6 +7,14 @@ ___
 
 ## [Unreleased]
 
+### Added
+
+- **[#95](https://github.com/wolfmanIII/tac-and-lock/issues/95)** — A targeted ship can Open against an incoming drone (opposed Pilot check, from the Manoeuvre modal).
+
+### Fixed
+
+- **[#94](https://github.com/wolfmanIII/tac-and-lock/issues/94)** — Drones of a destroyed ship lose control instead of attacking with the wreck's action budget.
+
 ___
 
 ## [1.7.2] — 2026-12-16

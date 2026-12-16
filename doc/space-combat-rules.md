@@ -778,6 +778,11 @@ Distinta dalla Sensor Time-lag (§8, B3 p.47) — quella dipende dalla distanza 
 
 **Non** si applica a Point Defence/Engage (§11/§12) — quelle sono azioni della nave bersaglio *contro* il drone, non un'azione del drone/Remote Pilot stesso.
 
+### Controllo del drone e Open — B3 p.53–55 (issue #94/#95)
+
+- **Nave proprietaria distrutta**: il drone è *"operated from a ship"* (p.53), quindi diventa inerte (control lost). B3 non prevede il passaggio di controllo a un alleato.
+- **Open contro il drone**: check Pilot (DEX) contrapposto bersaglio↔drone (p.54); il drone usa Electronics (remote ops), la propria TAC Speed e DM+2 (p.55), più l'eventuale lightspeed lag. Costa 1 azione Pilot al bersaglio. Se il bersaglio fallisce, il drone può chiudere di |Effect| fasce. Aprire dalla nave madre non sposta il drone.
+
 ### Contromisure
 
 - **Point Defence**: vedi §11/§12 — intercetta **un drone alla volta**, non un intero salvo.
