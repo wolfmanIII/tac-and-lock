@@ -17,10 +17,15 @@ corso (#86, #87), DM carry-over boarding azzerato al cambio round (#88: ora `boa
 diventa `boardingDm` al round successivo), check crew fallito che non spendeva l'azione (#89).
 Dipendenze aggiornate (solo minor/patch).
 
-**Ottavo audit (2026-12-16)**: #90–93 (badge Crew Discipline, gating turno su `DroneTracker` e
-menu contestuale, log endurance droni), in `[Unreleased]` del CHANGELOG — non ancora rilasciate.
+**Ottavo audit (2026-12-16)**: #90, #92, #93 (badge Crew Discipline, nave distrutta nel menu
+contestuale, log endurance droni), in `[Unreleased]` del CHANGELOG — non ancora rilasciate.
 Debito precedente chiuso: audit di `ShipBentoCard`/`DroneTracker`, 3 warning oxlint, major dei
-test tool (vitest 5, jsdom 31, jest-dom 8). Ora 261 test E2E (13 spec file), lint pulito.
+test tool (vitest 5, jsdom 31, jest-dom 8). Ora 260 test E2E (13 spec file), lint pulito.
+
+**#91 chiusa come non valida**: il bottone "IN RANGE" di `DroneTracker` è volutamente libero dal
+turno — la HUD blocca avanzamento stage/round finché ci sono droni in range (anche in `initiative`
+a inizio round), quindi gateare il bottone manda la battaglia in deadlock. Aperto, mai deciso: il
+drone di una nave distrutta si risolve ancora coi budget del proprietario.
 
 **Limite noto, non toccato**: un drone già a Close/Adjacent resta lì anche se il bersaglio si
 allontana con Open (`advanceDroneOneRound` non guarda le manovre) — scelta di modello da discutere.

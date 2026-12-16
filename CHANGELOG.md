@@ -7,12 +7,11 @@ ___
 
 ## [Unreleased]
 
-Eighth audit pass (ship cards, drone tracker) — issues #90–93.
+Eighth audit pass (ship cards, drone tracker) — issues #90, #92, #93.
 
 ### Fixed
 
 - **[#90](https://github.com/wolfmanIII/tac-and-lock/issues/90)** — A disobeyed order showed on the ship card as a green `CMD +-1`; it now reads `DISOBEY -1`.
-- **[#91](https://github.com/wolfmanIII/tac-and-lock/issues/91)** — The DroneTracker "IN RANGE" button worked outside the owner's turn, before combat and for destroyed ships.
 - **[#92](https://github.com/wolfmanIII/tac-and-lock/issues/92)** — A destroyed ship holding the initiative slot could still act from the context menu.
 - **[#93](https://github.com/wolfmanIII/tac-and-lock/issues/93)** — A drone running out of endurance vanished without a battle log entry.
 

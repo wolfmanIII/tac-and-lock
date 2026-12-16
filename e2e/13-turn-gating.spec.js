@@ -1,6 +1,6 @@
 /**
- * Ship card badges, DroneTracker / context menu turn gating, drone expiry log.
- * Issues #90–#93. // 2300AD B3 p.53–55
+ * Ship card badges, context menu gating, drone tracker reachability, drone expiry log.
+ * Issues #90, #92, #93. // 2300AD B3 p.53–55
  */
 
 import { test, expect } from '@playwright/test'
@@ -44,14 +44,13 @@ test.describe('Turn gating and ship card', () => {
     await expect(page.getByText(/\+-1/)).toHaveCount(0)
   })
 
-  test('#91 tracker button is disabled when the drone owner is not the current actor', async ({ page }) => {
-    await injectDrone(page, { ownerIdx: 1 })
-    await expect(page.getByRole('button', { name: /IN RANGE/ })).toBeDisabled()
-  })
-
-  test('#91 tracker button is enabled on the owner turn', async ({ page }) => {
-    await injectDrone(page, { ownerIdx: 0 })
-    await expect(page.getByRole('button', { name: /IN RANGE/ })).toBeEnabled()
+  // HUD blocks stage/round advance while a drone is in range, so the tracker button must work
+  // outside the owner's turn or the battle deadlocks.
+  test('a drone arriving at round start stays resolvable from the tracker', async ({ page }) => {
+    await injectDrone(page, { ownerIdx: 1, band: 'Short' })
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    await page.getByRole('button', { name: /IN RANGE/ }).click()
+    await expect(page.getByText(/— POINT DEFENCE ·/)).toBeVisible()
   })
 
   test('#92 context menu of a destroyed current actor offers no actions', async ({ page }) => {
