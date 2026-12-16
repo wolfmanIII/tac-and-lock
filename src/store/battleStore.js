@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { v7 as uuidv7 } from 'uuid'
-import { pairKey, getCloserBand, getFartherBand, moveBands, computeEndedPursuits, isDogfightRange } from '../utils/rangeBands.js'
+import { pairKey, getCloserBand, getFartherBand, moveBands, computeEndedPursuits, isDogfightRange, getBandIndex } from '../utils/rangeBands.js'
 import { FACTION_COLOR } from '../data/factions.js'
 import { WEAPONS } from '../data/weapons.js'
 import { exportBattle, importBattle } from '../utils/io.js'
@@ -1358,8 +1358,10 @@ export const useBattleStore = create((set, get) => {
     ),
 
     /**
-     * Apply the Effect of an opposed Pilot check between a drone and its target. Only the
-     * drone↔target band changes; `ownerBand` is untouched. // 2300AD B3 p.54–55, issue #95
+     * Apply the Effect of an opposed Pilot check between a drone and its target. Opening is
+     * the target moving away, so `ownerBand` holds. Closing is the drone moving itself, so
+     * `ownerBand` grows by the bands actually covered, as in the automatic closing. B3 does
+     * not define this geometry: project ruling. // 2300AD B3 p.54–55, issue #95
      * @param {string} droneId
      * @param {'closer' | 'farther'} direction
      * @param {number} bandsChanged
@@ -1375,9 +1377,11 @@ export const useBattleStore = create((set, get) => {
         const drone   = get().drones.find((d) => d.id === droneId)
         const newBand = moveBands(drone.currentBand, direction, bandsChanged)
         const target  = get().ships.find((s) => s.id === drone.targetId)
+        const closed  = getBandIndex(drone.currentBand) - getBandIndex(newBand) // ≤ 0 when opening
+        const ownerBand = moveBands(drone.ownerBand, 'farther', closed)
 
         set((s) => ({
-          drones: s.drones.map((d) => d.id !== droneId ? d : { ...d, currentBand: newBand }),
+          drones: s.drones.map((d) => d.id !== droneId ? d : { ...d, currentBand: newBand, ownerBand }),
           log: [...s.log, makeLogEntry({
             round, phase, type: 'manoeuvre', shipId: drone.targetId,
             message: `${target?.profile.name} ↔ ${WEAPONS[drone.weaponId]?.name ?? drone.weaponId}: ${drone.currentBand} → ${newBand} (Pilot Effect ${bandsChanged})`,

@@ -1070,6 +1070,8 @@ test.describe('Open against an incoming drone', () => {
     await page.getByLabel('Drone takes the opportunity').check()
     await page.getByRole('button', { name: 'APPLY vs DRONE' }).click()
     expect((await droneState(page)).currentBand).toBe('Adjacent')
+    // The drone moved itself one band toward its target, so one band farther from its owner.
+    expect((await droneState(page)).ownerBand).toBe('Close')
   })
 
   test('failure without the opportunity leaves the range unchanged', async ({ page }) => {
