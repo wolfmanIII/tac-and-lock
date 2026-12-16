@@ -5,7 +5,7 @@
  */
 
 import { test, expect } from '@playwright/test'
-import { clearAppState, addShipsToStore, gotoBattle, startCombat } from './helpers.js'
+import { clearAppState, addShipsToStore, gotoBattle, startCombat, drainActors } from './helpers.js'
 
 const SHIPS_WITH_DRONES = [
   { name: 'ISV-2 Trilon', faction: 'players', weapons: [{ weaponId: 'ritage1', count: 4, label: 'Drone bay', targetingSystem: 'light_tta' }] },
@@ -962,5 +962,120 @@ test.describe('Context menu — real right-click, drone items', () => {
     await page.locator('.cursor-context-menu').filter({ hasText: 'ISV-2 Trilon' }).click({ button: 'right' })
     await page.getByText(/Resolve drone attack/).click()
     await expect(page.getByText(/— POINT DEFENCE ·/)).toBeVisible()
+  })
+})
+
+// ── Drone control loss (#94) and Open vs drone (#95) ────────────────────────
+// 2300AD B3 p.53 (drones are operated from a ship), p.54–55 (Open, drone Pilot checks)
+
+/** Make the next d6 rolls return exactly `faces`, then restore the real RNG. */
+async function forceDice(page, faces) {
+  await page.evaluate((faces) => {
+    const real = Math.random
+    const queue = [...faces]
+    Math.random = () => {
+      if (queue.length === 0) { Math.random = real; return real() }
+      return (queue.shift() - 0.5) / 6
+    }
+  }, faces)
+}
+
+const droneState = (page) => page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().drones[0])
+
+test.describe('Drone control lost with its owner', () => {
+  test('a lethal Firing Solution on the owner makes its drone inert and unblocks the round', async ({ page }) => {
+    await clearAppState(page)
+    await gotoBattle(page)
+    await addShipsToStore(page, [
+      { name: 'ISV-2 Trilon', faction: 'players', weapons: [{ weaponId: 'll98', count: 1, label: 'Laser', targetingSystem: 'light_tta' }] },
+      { name: 'Kaefer Geist', faction: 'npc', weapons: [] },
+    ])
+    await startCombat(page)
+    await page.evaluate(() => {
+      const store = window.__ZUSTAND_BATTLE_STORE__
+      const [a, b] = store.getState().ships
+      store.getState().setRangeBand(a.id, b.id, 'Close')
+      store.getState().updateShip(b.id, { currentHull: 1 })
+      store.setState({ drones: [{
+        id: 'd1', ownerId: b.id, targetId: a.id, weaponId: 'ritage1', currentBand: 'Close', ownerBand: 'Adjacent',
+        roundsElapsed: 0, enduranceRounds: 60, shotsRemaining: 5, destroyed: false, detonated: false, launchedRound: 1,
+      }] })
+      window.__ZUSTAND_UI_STORE__.getState().openModal('attack', { attackerId: a.id })
+    })
+    await expect(page.getByText(/Ritage-1.*IN RANGE/)).toBeVisible()
+
+    await page.getByText('BEGIN FIRING SOLUTION →').click()
+    await forceDice(page, [6, 6])
+    await page.getByText('ROLL 2D6').last().click()
+    await page.getByText('NEXT → PILOT').click()
+    await forceDice(page, [6, 6])
+    await page.getByText('ROLL 2D6').last().click()
+    await page.getByText('NEXT → GUNNER').click()
+    await forceDice(page, [6, 6, 6, 6])
+    await page.getByText('ROLL 2D6').last().click()
+    await page.getByText('APPLY DAMAGE').click()
+    await page.evaluate(() => window.__ZUSTAND_UI_STORE__.getState().closeModal())
+
+    expect((await droneState(page)).detonated).toBe(true)
+    await expect(page.getByText(/Ritage-1.*IN RANGE/)).toHaveCount(0)
+    const log = await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().log.map((e) => e.message))
+    expect(log).toContain('Ritage-1 Combat Drone: control lost — owner destroyed.')
+
+    await drainActors(page)
+    await page.getByText('NEXT ROUND ⟶').click()
+    expect(await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().round)).toBe(2)
+  })
+})
+
+test.describe('Open against an incoming drone', () => {
+  // Own check: dice + Pilot 2 + TAC 4 = +6. Drone: dice + remote ops 2 + TAC 3 + DM+2 = +7.
+  test.beforeEach(async ({ page }) => {
+    await clearAppState(page)
+    await gotoBattle(page)
+    await addShipsToStore(page, SHIPS_WITH_DRONES)
+    await startCombat(page)
+    await injectDrone(page, { band: 'Close' })
+    // The drone targets the second ship — make it the current actor.
+    await page.getByText("END SHIP'S TURN ⟶").click()
+    await page.locator('.cursor-context-menu').filter({ hasText: 'Kaefer Geist' }).click({ button: 'right' })
+    await page.getByText('Manoeuvre…').click()
+    await expect(page.getByText(/OPEN FROM INCOMING DRONE/)).toBeVisible()
+  })
+
+  const pilotActions = (page) =>
+    page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().ships[1].actionsRemaining.pilot)
+
+  async function openRoll(page, faces) {
+    await forceDice(page, faces)
+    await page.getByRole('button', { name: /ROLL OPEN vs DRONE/ }).click()
+  }
+
+  test('success pushes the drone out by the Effect and costs a Pilot action', async ({ page }) => {
+    await openRoll(page, [6, 6, 5, 4]) // 18 vs 16
+    await expect(page.getByText(/succeeds — Effect 2: drone falls 2 band\(s\) behind/)).toBeVisible()
+    await page.getByRole('button', { name: 'APPLY vs DRONE' }).click()
+    expect((await droneState(page)).currentBand).toBe('Medium')
+    expect((await droneState(page)).ownerBand).toBe('Adjacent')
+    expect(await pilotActions(page)).toBe(1)
+    await expect(page.getByText(/Ritage-1.*IN RANGE/)).toHaveCount(0)
+
+    // Out of range, the drone resumes closing one band per round.
+    await drainActors(page)
+    await page.getByText('NEXT ROUND ⟶').click()
+    expect((await droneState(page)).currentBand).toBe('Short')
+  })
+
+  test('failure lets the drone close only if it takes the opportunity', async ({ page }) => {
+    await openRoll(page, [3, 3, 4, 4]) // 12 vs 15
+    await page.getByLabel('Drone takes the opportunity').check()
+    await page.getByRole('button', { name: 'APPLY vs DRONE' }).click()
+    expect((await droneState(page)).currentBand).toBe('Adjacent')
+  })
+
+  test('failure without the opportunity leaves the range unchanged', async ({ page }) => {
+    await openRoll(page, [3, 3, 4, 4])
+    await page.getByRole('button', { name: 'APPLY vs DRONE' }).click()
+    expect((await droneState(page)).currentBand).toBe('Close')
+    expect(await pilotActions(page)).toBe(1)
   })
 })
