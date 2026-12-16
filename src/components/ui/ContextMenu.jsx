@@ -80,9 +80,10 @@ function ShipMenu({ x, y, menuRef, shipId, close }) {
   // ship's turn; each modal gates/warns on its own role's actionsRemaining budget.
   // // 2300AD B3 p.53
   const isCurrentActor = initiativeOrder[currentActorIndex] === shipId
-  const canAct          = phase === 'combat' && isCurrentActor
+  const canAct          = phase === 'combat' && isCurrentActor && !ship?.isDestroyed
 
   const turnHint = phase !== 'combat' ? 'Combat has not started yet'
+                 : ship?.isDestroyed  ? 'Ship destroyed'
                  : !isCurrentActor    ? "Not this ship's turn"
                  : ''
 
