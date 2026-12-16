@@ -1,4 +1,4 @@
-import { getAssignedSkill, getAssignedCharacteristic } from './crew.js'
+import { getAssignedSkill, getAssignedCharacteristic, getCommandDm } from './crew.js'
 import { getCharDM, roll2D6 } from './dice.js'
 import { getDronePilotCheckDms } from './combat.js'
 import { WEAPONS } from '../data/weapons.js'
@@ -8,7 +8,7 @@ export function rollPilotCheck(ship) {
   const pilotSkill = getAssignedSkill('pilot', ship.crewAssignments, ship.crew)
   const dexDm      = getCharDM(getAssignedCharacteristic('pilot', ship.crewAssignments, ship.crew, 'DEX'))
   const tacSpeed   = ship.currentTacSpeed ?? 0
-  const commandDm  = (ship.commandBonus ?? []).find((cb) => cb.role === 'pilot')?.dm ?? 0
+  const commandDm  = getCommandDm(ship, 'pilot')
   const dice       = roll2D6()
   const total      = dice[0] + dice[1] + pilotSkill + dexDm + tacSpeed + commandDm
   return { dice, pilotSkill, dexDm, tacSpeed, commandDm, total }
@@ -21,7 +21,7 @@ export function rollDronePilotCheck(drone, owner) {
     dexDm:            getCharDM(getAssignedCharacteristic('remote_pilot', owner.crewAssignments, owner.crew, 'DEX')),
     droneTacSpeed:    WEAPONS[drone.weaponId]?.tacSpeed ?? 0,
     ownerBand:        drone.ownerBand,
-    commandDm:        (owner.commandBonus ?? []).find((cb) => cb.role === 'remote_pilot')?.dm ?? 0,
+    commandDm:        getCommandDm(owner, 'remote_pilot'),
   })
   const dice = roll2D6()
   return { ...dms, dice, total: dice[0] + dice[1] + dms.total }

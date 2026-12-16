@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useBattleStore } from '../../store/battleStore.js'
 import { RANGE_BANDS } from '../../data/rangeBands.js'
 import { pairKey, getCloserBand, getFartherBand } from '../../utils/rangeBands.js'
-import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
+import { getAssignedSkill, getAssignedCharacteristic, getCommandDm } from '../../utils/crew.js'
 import { getCharDM, roll2D6 } from '../../utils/dice.js'
 import { rollPilotCheck } from '../../utils/pilotCheck.js'
 import { DroneOpenSection } from './DroneOpenSection.jsx'
@@ -61,6 +61,7 @@ export function ManoeuvreModal({ payload, onClose }) {
   }
 
   const [a, b] = pair
+  const shipOnTurn = ships.find((s) => s.id === shipId)
   const key     = pairKey(a.id, b.id)
   const current = rangeBands[key] ?? 'Long'
   const bandDef = RANGE_BANDS.find((bd) => bd.id === current)
@@ -86,7 +87,7 @@ export function ManoeuvreModal({ payload, onClose }) {
     const dexChar    = getAssignedCharacteristic('pilot', ship.crewAssignments, ship.crew, 'DEX')
     const dexDm      = getCharDM(dexChar)
     // Captain's Command from a previous round, if it targeted this ship's pilot // B3 p.54
-    const commandDm  = (ship.commandBonus ?? []).find((cb) => cb.role === 'pilot')?.dm ?? 0
+    const commandDm  = getCommandDm(ship, 'pilot')
     const dice       = roll2D6()
     const total      = dice[0] + dice[1] + pilotSkill + dexDm + commandDm
     const effect     = total - 10  // opposed vs enemy Pilot (assume enemy also rolls ~10)
@@ -273,9 +274,7 @@ export function ManoeuvreModal({ payload, onClose }) {
       </div>
 
       {/* Open against an incoming drone // 2300AD B3 p.54–55 */}
-      {shipId && ships.some((s) => s.id === shipId) && (
-        <DroneOpenSection ship={ships.find((s) => s.id === shipId)} onDone={onClose} />
-      )}
+      {shipOnTurn && <DroneOpenSection ship={shipOnTurn} onDone={onClose} />}
 
       {/* GM override: set band directly */}
       <div>

@@ -493,6 +493,8 @@ src/
 │   ├── rangeBands.js             ← Logica fascie: moveBands (Effect → spostamento), pairKey (riusata anche per l'avvicinamento dei droni)
 │   ├── crew.js                   ← Crew helpers (getCrewSkill, role assignment, incluso remote_pilot)
 │   ├── dice.js                   ← Dice rolling + result formatting
+│   ├── drones.js                 ← isDroneActive
+│   ├── pilotCheck.js             ← Check Pilot contrapposto (nave e drone)
 │   ├── io.js                     ← JSON import/export via File API
 │   └── db.js                     ← IndexedDB wrapper (openDB, get, put, delete)
 └── data/

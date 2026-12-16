@@ -204,3 +204,8 @@ export function migrateCrew(raw, id) {
     characteristics: { ...blank.characteristics, ...(raw.characteristics ?? {}) },
   }
 }
+
+/** Captain's Command DM currently active on a role (0 if none). // 2300AD B3 p.54 */
+export function getCommandDm(ship, role) {
+  return (ship.commandBonus ?? []).find((cb) => cb.role === role)?.dm ?? 0
+}

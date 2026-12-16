@@ -33,8 +33,8 @@ import { useBattleStore } from '../../store/battleStore.js'
 import { useUIStore }     from '../../store/uiStore.js'
 import { WEAPONS }        from '../../data/weapons.js'
 import { SENSOR_TIME_LAG_DM, getDroneLightspeedLagDm } from '../../data/rangeBands.js'
-import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
-import { getCharDM, roll2D6 } from '../../utils/dice.js'
+import { getAssignedSkill, getAssignedCharacteristic, getCommandDm } from '../../utils/crew.js'
+import { getCharDM, roll2D6, fmtDm } from '../../utils/dice.js'
 import { getRangeDM, rollDamage, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, computeEffectiveSignature, getPointDefenceDm, getPointDefenceTraitAttackDm, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getTargetingSystemDm, getScreenDm, getWeaponTraitAttackDm, getPdcComputerCap, getPdcComputerDm, getArrayDeploymentDm, DRONE_PILOT_DM } from '../../utils/combat.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
 
@@ -43,10 +43,6 @@ const STEP_SENSOR = 1
 const STEP_PILOT  = 2
 const STEP_GUNNER = 3
 const STEP_ENGAGE = 4 // proactive Point Defence trait DM+2, Close range only — issue #24
-
-function fmtDm(n) {
-  return n >= 0 ? `+${n}` : `${n}`
-}
 
 /** Picks which of the defending ship's own weapon mounts is intercepting/engaging. */
 function InterceptWeaponPicker({ weapons, value, onChange }) {
@@ -372,12 +368,11 @@ export function DroneAttackModal({ payload, onClose }) {
     // link) but not to a hand-off above, per B3's own exemption. // issue #49
     const skill = getAssignedSkill('remote_pilot', owner.crewAssignments, owner.crew)
     const dexDm = getCharDM(getAssignedCharacteristic('remote_pilot', owner.crewAssignments, owner.crew, 'DEX'))
-    const droneDm = DRONE_PILOT_DM
-    const total = skill + dexDm + sig.effective + timeLagDm - 2 + droneDm + evasionDm + sensorAssistDm + lightspeedLagDm
+    const total = skill + dexDm + sig.effective + timeLagDm - 2 + DRONE_PILOT_DM + evasionDm + sensorAssistDm + lightspeedLagDm
     return {
       rows: [
         ['Remote Pilot skill', skill], ['DEX DM', dexDm], ['Target Signature', sig.effective],
-        ['Time-lag', timeLagDm], ['Self-generated', -2], ['Drone Pilot bonus', droneDm], ['Target evasion', evasionDm],
+        ['Time-lag', timeLagDm], ['Self-generated', -2], ['Drone Pilot bonus', DRONE_PILOT_DM], ['Target evasion', evasionDm],
         ...(sensorAssistDm !== 0 ? [['Engineer assist', sensorAssistDm]] : []),
         ['Lightspeed lag', lightspeedLagDm],
       ],
@@ -417,12 +412,11 @@ export function DroneAttackModal({ payload, onClose }) {
     const skill = getAssignedSkill('remote_pilot', owner.crewAssignments, owner.crew)
     const dexDm = getCharDM(getAssignedCharacteristic('remote_pilot', owner.crewAssignments, owner.crew, 'DEX'))
     const tacSpeed = weapon?.tacSpeed ?? 0
-    const droneDm = DRONE_PILOT_DM
-    const total = skill + dexDm + tacSpeed + droneDm + step1CarryEffect + pilotAssistDm + lightspeedLagDm
+    const total = skill + dexDm + tacSpeed + DRONE_PILOT_DM + step1CarryEffect + pilotAssistDm + lightspeedLagDm
     return {
       rows: [
         ['Remote Pilot skill', skill], ['DEX DM', dexDm], ['Drone TAC Speed', tacSpeed],
-        ['Drone Pilot bonus', droneDm], ['Carry (Step 1)', step1CarryEffect],
+        ['Drone Pilot bonus', DRONE_PILOT_DM], ['Carry (Step 1)', step1CarryEffect],
         ...(pilotAssistDm !== 0 ? [['Engineer assist (TAC Speed)', pilotAssistDm]] : []),
         ['Lightspeed lag', lightspeedLagDm], // always Remote Pilot — no hand-off exemption here // B3 p.55, issue #49
       ],
@@ -477,7 +471,7 @@ export function DroneAttackModal({ payload, onClose }) {
     const jammer = ships.find((s) => s.ewTarget === owner.id)
     const jammerPenalty = jammer?.ewEffect ?? 0
     // Captain's Command, if it targeted this drone's Remote Pilot // B3 p.54, issue #33
-    const commandDm = (owner.commandBonus ?? []).find((cb) => cb.role === 'remote_pilot')?.dm ?? 0
+    const commandDm = getCommandDm(owner, 'remote_pilot')
     // Stationary or reaction-drive target — Firing Solution is trivial // B3 p.56
     const easyTargetDm = getEasyTargetAttackDm(target)
     // Planetary surface / atmospheric flight range modifiers, and Ortillery vs. surface targets // B3 p.56, p.59

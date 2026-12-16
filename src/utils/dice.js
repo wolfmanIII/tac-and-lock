@@ -61,3 +61,8 @@ export function getCharDM(stat) {
   if (stat <= 14) return 2
   return 3
 }
+
+/** Signed DM for breakdown rows: +1, -2, +0. */
+export function fmtDm(dm) {
+  return dm >= 0 ? `+${dm}` : `${dm}`
+}

@@ -8,6 +8,7 @@ import { rollInitiative, getPdcComputerCap, getHeatCritReasons, ARRAY_PRE_DEPLOY
 import { buildActionBudget } from '../utils/crew.js'
 import { computeCriticalSeverity, getMaxSeverity } from '../data/criticalHits.js'
 import { roll1D6 } from '../utils/dice.js'
+import { isDroneActive } from '../utils/drones.js'
 
 // Stages: 'setup' → 'initiative' → 'combat'. There is no "Manoeuvre/Attack/Actions
 // Step" in 2300AD B3 — that structure does not appear anywhere in B3 p.52-62 (verified
@@ -205,7 +206,7 @@ export const useBattleStore = create((set, get) => {
     // Advance all in-flight drones by one round // 2300AD B3 p.61
     const advancedDrones  = s.drones.map(advanceDroneOneRound)
     const newlyInRange    = advancedDrones.filter((d, i) =>
-      !d.destroyed && !d.detonated &&
+      isDroneActive(d) &&
       isDogfightRange(d.currentBand) && !isDogfightRange(s.drones[i].currentBand),
     )
 
@@ -731,12 +732,14 @@ export const useBattleStore = create((set, get) => {
         // Drones are "operated from a ship" (2300AD B3 p.53): a destroyed owner leaves no
         // Remote Pilot, so its drones go inert. B3 sources no control hand-off to an ally. // issue #94
         const lostDrones = isDestroyed
-          ? get().drones.filter((d) => d.ownerId === shipId && !d.destroyed && !d.detonated)
+          ? get().drones.filter((d) => d.ownerId === shipId && isDroneActive(d))
           : []
         const lostIds = new Set(lostDrones.map((d) => d.id))
 
         set((s) => ({
-          drones: s.drones.map((d) => lostIds.has(d.id) ? { ...d, detonated: true } : d),
+          drones: lostIds.size === 0
+            ? s.drones
+            : s.drones.map((d) => lostIds.has(d.id) ? { ...d, detonated: true } : d),
           ships: s.ships.map((sh) =>
             sh.id !== shipId ? sh : { ...sh, currentHull: newHull, isDestroyed },
           ),
@@ -1362,12 +1365,15 @@ export const useBattleStore = create((set, get) => {
      * @param {number} bandsChanged
      */
     manoeuvreDrone: wh(
-      (droneId) => !!get().drones.find((d) => d.id === droneId && !d.destroyed && !d.detonated),
+      (droneId, direction, bandsChanged) => {
+        const drone = get().drones.find((d) => d.id === droneId)
+        return !!drone && isDroneActive(drone) &&
+          moveBands(drone.currentBand, direction, bandsChanged) !== drone.currentBand
+      },
       (droneId, direction, bandsChanged) => {
         const { round, phase } = get()
         const drone   = get().drones.find((d) => d.id === droneId)
         const newBand = moveBands(drone.currentBand, direction, bandsChanged)
-        if (newBand === drone.currentBand) return
         const target  = get().ships.find((s) => s.id === drone.targetId)
 
         set((s) => ({
@@ -1461,7 +1467,7 @@ export const useBattleStore = create((set, get) => {
 
     /** Whether any drones/missiles are in engagement range awaiting resolution. */
     hasPendingImpacts: () => get().drones.some((d) =>
-      !d.destroyed && !d.detonated && isDogfightRange(d.currentBand),
+      isDroneActive(d) && isDogfightRange(d.currentBand),
     ),
   }
 })

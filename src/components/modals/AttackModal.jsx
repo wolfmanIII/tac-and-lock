@@ -12,8 +12,8 @@ import { useUIStore }     from '../../store/uiStore.js'
 import { WEAPONS }        from '../../data/weapons.js'
 import { SENSOR_TIME_LAG_DM } from '../../data/rangeBands.js'
 import { pairKey }        from '../../utils/rangeBands.js'
-import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
-import { getCharDM, roll2D6 } from '../../utils/dice.js'
+import { getAssignedSkill, getAssignedCharacteristic, getCommandDm } from '../../utils/crew.js'
+import { getCharDM, roll2D6, fmtDm } from '../../utils/dice.js'
 import { getRangeDM, rollDamage, rollFullAuto, getAutoScore, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, getWeaponTraitAttackDm, computeEffectiveSignature, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getScreenDm, getTargetingSystemDm, getArrayDeploymentDm } from '../../utils/combat.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
 
@@ -31,10 +31,6 @@ const STEP_LABELS = {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function fmtDm(n) {
-  return n >= 0 ? `+${n}` : `${n}`
-}
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
@@ -323,7 +319,7 @@ export function AttackModal({ payload, onClose }) {
     const jammer = ships.find((s) => s.ewTarget === attacker.id)
     const jammerPenalty = jammer?.ewEffect ?? 0 // already negative
     // Captain's Command from a previous round, if it targeted this weapon's Gunner role // B3 p.54
-    const commandDm = (attacker.commandBonus ?? []).find((cb) => cb.role === gunnerRole)?.dm ?? 0
+    const commandDm = getCommandDm(attacker, gunnerRole)
     // Stationary or reaction-drive target — Firing Solution is trivial // B3 p.56
     const easyTargetDm = getEasyTargetAttackDm(target)
     // Planetary surface / atmospheric flight range modifiers, and Ortillery vs. surface targets // B3 p.56, p.59

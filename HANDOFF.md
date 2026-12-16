@@ -31,6 +31,10 @@ perdono il controllo (B3 p.53); #95 — il bersaglio può fare Open contro un dr
 contrapposto (B3 p.54–55). Semplificazione residua: `ownerBand` non cambia con l'Open e ricresce
 quando il drone torna a chiudere (incide solo sul lag DM−1 a Long+).
 
+**Da verificare (pre-esistente, non toccato)**: il DM di Commands (B3 p.54) è applicato solo a
+Gunner, Evade e Open/Close. Non ai check Sensor/Pilot della Firing Solution (nave e drone), né a
+Engineer e alle azioni crew di `ActionModal`.
+
 **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
 tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche
 dopo quattro audit "chiusi": **#79** — `AttackModal`/`DroneAttackModal` usavano

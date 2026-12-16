@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useBattleStore } from '../../store/battleStore.js'
 import { WEAPONS } from '../../data/weapons.js'
 import { rollPilotCheck, rollDronePilotCheck } from '../../utils/pilotCheck.js'
-
-const fmtDm = (dm) => (dm >= 0 ? `+${dm}` : `${dm}`)
+import { fmtDm } from '../../utils/dice.js'
+import { isDroneActive } from '../../utils/drones.js'
 
 /**
  * Open against one incoming drone: a drone is its own vehicle, so opening from its owner
@@ -22,7 +22,7 @@ export function DroneOpenSection({ ship, onDone }) {
 
   const ownerOf = (drone) => ships.find((s) => s.id === drone.ownerId)
   const incoming = drones.filter((d) =>
-    d.targetId === ship.id && !d.destroyed && !d.detonated && ownerOf(d) && !ownerOf(d).isDestroyed,
+    d.targetId === ship.id && isDroneActive(d) && ownerOf(d) && !ownerOf(d).isDestroyed,
   )
   if (incoming.length === 0) return null
 
