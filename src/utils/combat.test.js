@@ -5,6 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
+  getDronePilotCheckDms,
   parseDiceNotation,
   getRangeDM,
   getCharacteristicDM,
@@ -1109,5 +1110,25 @@ describe('getArrayDeploymentDm', () => {
   it('weapons without a focal array are never penalised (detonation lasers, particle beams)', () => {
     expect(getArrayDeploymentDm({}, { arrayDeployedRound: null }, 1)).toBe(0)
     expect(getArrayDeploymentDm(undefined, { arrayDeployedRound: null }, 1)).toBe(0)
+  })
+})
+
+describe('getDronePilotCheckDms // 2300AD B3 p.55', () => {
+  const base = { remotePilotSkill: 2, dexDm: 1, droneTacSpeed: 3, ownerBand: 'Close' }
+
+  it('adds the flat drone DM+2', () => {
+    expect(getDronePilotCheckDms(base).total).toBe(8)
+  })
+
+  it.each(['Long', 'VeryLong', 'Distant'])('applies lightspeed lag at %s owner band', (ownerBand) => {
+    expect(getDronePilotCheckDms({ ...base, ownerBand }).total).toBe(7)
+  })
+
+  it('includes the Captain command DM', () => {
+    expect(getDronePilotCheckDms({ ...base, commandDm: -1 }).total).toBe(7)
+  })
+
+  it('works with an unskilled operator', () => {
+    expect(getDronePilotCheckDms({ ...base, remotePilotSkill: 0, dexDm: 0 }).total).toBe(5)
   })
 })

@@ -4,7 +4,7 @@
 
 import { roll2D6, getCharDM } from './dice.js'
 import { WEAPONS } from '../data/weapons.js'
-import { RANGE_BAND_DEFAULT_ATTACK_DM } from '../data/rangeBands.js'
+import { RANGE_BAND_DEFAULT_ATTACK_DM, getDroneLightspeedLagDm } from '../data/rangeBands.js'
 
 // === INITIATIVE ===
 
@@ -668,4 +668,21 @@ export function parseDiceNotation(notation) {
     match[2] ? parseInt(match[2], 10) : 6,
     match[3] ? parseInt(match[3], 10) : 0,
   ]
+}
+
+/** Flat DM "to all Pilot checks" for drones. // 2300AD B3 p.55 */
+export const DRONE_PILOT_DM = 2
+
+/**
+ * DMs for a drone's side of an opposed Pilot check — Electronics (remote ops) replaces
+ * Pilot, everything else works as for larger vessels. // 2300AD B3 p.54–55, issue #95
+ * @param {{ remotePilotSkill: number, dexDm: number, droneTacSpeed: number, ownerBand: string, commandDm?: number }} params
+ */
+export function getDronePilotCheckDms({ remotePilotSkill, dexDm, droneTacSpeed, ownerBand, commandDm = 0 }) {
+  const lagDm = getDroneLightspeedLagDm(ownerBand)
+  return {
+    remotePilotSkill, dexDm, droneTacSpeed, commandDm, lagDm,
+    droneDm: DRONE_PILOT_DM,
+    total: remotePilotSkill + dexDm + droneTacSpeed + DRONE_PILOT_DM + lagDm + commandDm,
+  }
 }

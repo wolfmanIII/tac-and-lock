@@ -35,7 +35,7 @@ import { WEAPONS }        from '../../data/weapons.js'
 import { SENSOR_TIME_LAG_DM, getDroneLightspeedLagDm } from '../../data/rangeBands.js'
 import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
 import { getCharDM, roll2D6 } from '../../utils/dice.js'
-import { getRangeDM, rollDamage, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, computeEffectiveSignature, getPointDefenceDm, getPointDefenceTraitAttackDm, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getTargetingSystemDm, getScreenDm, getWeaponTraitAttackDm, getPdcComputerCap, getPdcComputerDm, getArrayDeploymentDm } from '../../utils/combat.js'
+import { getRangeDM, rollDamage, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, computeEffectiveSignature, getPointDefenceDm, getPointDefenceTraitAttackDm, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getTargetingSystemDm, getScreenDm, getWeaponTraitAttackDm, getPdcComputerCap, getPdcComputerDm, getArrayDeploymentDm, DRONE_PILOT_DM } from '../../utils/combat.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
 
 const STEP_PD     = 0
@@ -372,7 +372,7 @@ export function DroneAttackModal({ payload, onClose }) {
     // link) but not to a hand-off above, per B3's own exemption. // issue #49
     const skill = getAssignedSkill('remote_pilot', owner.crewAssignments, owner.crew)
     const dexDm = getCharDM(getAssignedCharacteristic('remote_pilot', owner.crewAssignments, owner.crew, 'DEX'))
-    const droneDm = 2
+    const droneDm = DRONE_PILOT_DM
     const total = skill + dexDm + sig.effective + timeLagDm - 2 + droneDm + evasionDm + sensorAssistDm + lightspeedLagDm
     return {
       rows: [
@@ -417,7 +417,7 @@ export function DroneAttackModal({ payload, onClose }) {
     const skill = getAssignedSkill('remote_pilot', owner.crewAssignments, owner.crew)
     const dexDm = getCharDM(getAssignedCharacteristic('remote_pilot', owner.crewAssignments, owner.crew, 'DEX'))
     const tacSpeed = weapon?.tacSpeed ?? 0
-    const droneDm = 2
+    const droneDm = DRONE_PILOT_DM
     const total = skill + dexDm + tacSpeed + droneDm + step1CarryEffect + pilotAssistDm + lightspeedLagDm
     return {
       rows: [
