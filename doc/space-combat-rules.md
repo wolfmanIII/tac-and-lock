@@ -730,7 +730,7 @@ skill check a farli sparire.
 | 4 a 6 | Boarding riuscito; 2D round per pacificare | 1D ignorando Armatura |
 | 7 o più | Boarding immediato; controllo della nave passa agli attaccanti | — |
 
-> Il danno Hull segnato come "automatico" viene applicato dalla VTT quando il GM clicca APPLY RESULT. I DM carry-over al prossimo round si salvano come `boardingDmNextRound` sulla nave vincitrice e vengono inseriti manualmente dal GM al prossimo check boarding.
+> Il danno Hull segnato come "automatico" viene applicato dalla VTT quando il GM clicca APPLY RESULT. I DM carry-over si salvano come `boardingDmNextRound` sulla nave vincitrice; al cambio round diventano `boardingDm`, sommato automaticamente al tiro di boarding. Vale un solo round: lo consuma la Boarding Action applicata, altrimenti scade al round successivo.
 
 ### Repel Boarders — Marine (Reaction)
 

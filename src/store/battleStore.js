@@ -86,7 +86,8 @@ function shipFromProfile(profile, faction, startBand = 'Long', color = null) {
     ewTarget:                null,
     ewEffect:                0,   // negative DM this ship applies to its jammed target // B3 p.55
     hazards:                 [],  // active hazards [{ id, label }] — purely GM-managed, no skill check clears them (issue #53)
-    boardingDmNextRound:     0,   // carry-over DM from boarding result table to next round // Trav2022 CRB p.175, issue #54
+    boardingDm:              0,   // boarding carry-over DM usable this round // Trav2022 CRB p.175, issue #54
+    boardingDmNextRound:     0,   // earned this round, becomes boardingDm at round change // issue #88
     pdcInterceptsUsed:       0,   // computer-run PDC intercepts this round, capped at TL-4 // 2300AD B3 p.56, issue #57
     isDestroyed:             false,
     // Signature modifier toggles — GM-controlled // 2300AD B3 p.57
@@ -241,6 +242,8 @@ export const useBattleStore = create((set, get) => {
       evasionDm:                0,
       ewTarget:                 null,
       ewEffect:                 0,
+      // Unconsumed carry expires: it lasts one round only // issue #88
+      boardingDm:               sh.boardingDmNextRound ?? 0,
       boardingDmNextRound:      0,
       pdcInterceptsUsed:        0, // computer-run PDC uses reset every round // issue #57
       pendingHeatCrits:         sh.isDestroyed ? [] : getHeatCritReasons(sh, nextRound), // per-round heat crit reminders // B3 p.57–58, issue #82

@@ -567,18 +567,76 @@ test.describe('Boarding — boardingDmNextRound carry-over', () => {
     expect(ship.boardingDmNextRound).toBe(2)
   })
 
-  test('boardingDmNextRound resets to 0 at round end', async ({ page }) => {
+  test('carry earned this round is active the next round, then expires // issue #88', async ({ page }) => {
     const { id0 } = await setupShips(page)
+    const read = () => page.evaluate((id) => {
+      const sh = window.__ZUSTAND_BATTLE_STORE__.getState().ships.find((s) => s.id === id)
+      return { active: sh.boardingDm, pending: sh.boardingDmNextRound }
+    }, id0)
     await page.evaluate((id) => {
       const s = window.__ZUSTAND_BATTLE_STORE__.getState()
       s.updateShip(id, { boardingDmNextRound: 2 })
-      s.startNextRound?.()
+      s.startNextRound()
     }, id0)
-    const ship = await page.evaluate((id) =>
-      window.__ZUSTAND_BATTLE_STORE__.getState().ships.find((s) => s.id === id)
-    , id0)
-    expect(ship.boardingDmNextRound).toBe(0)
+    expect(await read()).toEqual({ active: 2, pending: 0 })
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    expect(await read()).toEqual({ active: 0, pending: 0 })
   })
+
+  test('Boarding Action consumes the active carry and replaces stale pending carry // issue #88', async ({ page }) => {
+    const { id0, id1 } = await setupShips(page)
+    await page.evaluate(([a, d]) => {
+      const s = window.__ZUSTAND_BATTLE_STORE__.getState()
+      s.updateShip(a, { boardingDm: 2, boardingDmNextRound: 2 })
+      s.updateShip(d, { boardingDm: 2, boardingDmNextRound: 2 })
+      window.__ZUSTAND_UI_STORE__.getState().openModal('action', { shipId: a })
+    }, [id0, id1])
+    await page.getByText('Boarding Action', { exact: true }).click()
+    await page.getByText('manual', { exact: true }).click()
+    const numberInputs = page.locator('input[type="number"]')
+    await numberInputs.nth(1).fill('3')
+    await numberInputs.nth(2).fill('4') // 3+4+2 = 9
+    await numberInputs.nth(3).fill('9') // diff 0 → no carry for either side
+    await page.getByText('APPLY RESULT', { exact: true }).click()
+    const carry = await page.evaluate(() =>
+      window.__ZUSTAND_BATTLE_STORE__.getState().ships.map((s) => [s.boardingDm, s.boardingDmNextRound]),
+    )
+    expect(carry).toEqual([[0, 0], [0, 0]])
+  })
+})
+
+// === Failed crew checks still spend the action — 2300AD B3 p.53 (issue #89) ================
+
+test.describe('Failed crew check spends the action (issue #89)', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearAppState(page)
+    await gotoBattle(page)
+  })
+
+  for (const { label, role } of [
+    { label: 'Scan Target', role: 'sensor_operator' },
+    { label: 'Commands', role: 'captain' },
+  ]) {
+    test(`failed ${label} offers SPEND ACTION (FAILED) and spends it`, async ({ page }) => {
+      const { id0 } = await setupShips(page)
+      const read = () => page.evaluate(([id, r]) => {
+        const sh = window.__ZUSTAND_BATTLE_STORE__.getState().ships.find((s) => s.id === id)
+        return { left: sh.actionsRemaining[r], commands: sh.commandBonus.length }
+      }, [id0, role])
+      const before = await read()
+      await page.evaluate((shipId) => {
+        window.__ZUSTAND_UI_STORE__.getState().openModal('action', { shipId })
+      }, id0)
+      await page.getByText(label, { exact: true }).click()
+      await page.getByText('manual', { exact: true }).click()
+      const dice = page.locator('input[type="number"]')
+      await dice.nth(0).fill('1')
+      await dice.nth(1).fill('1')
+      await expect(page.getByText('FAILURE', { exact: false })).toBeVisible()
+      await page.getByText('SPEND ACTION (FAILED)', { exact: true }).click()
+      expect(await read()).toEqual({ left: before.left - 1, commands: 0 })
+    })
+  }
 })
 
 // === Boarding Action / Repel Boarders — no skill check, flat 2D6+mods (issue #29) ==========
@@ -662,7 +720,7 @@ test.describe('Boarding carry-over — boardingDmNextRound (issue #54)', () => {
   test('attacker carrying +2 shows the banner and feeds the roll total', async ({ page }) => {
     const { id0 } = await setupShips(page)
     await page.evaluate((id) => {
-      window.__ZUSTAND_BATTLE_STORE__.getState().updateShip(id, { boardingDmNextRound: 2 })
+      window.__ZUSTAND_BATTLE_STORE__.getState().updateShip(id, { boardingDm: 2 })
     }, id0)
     await page.evaluate((shipId) => {
       window.__ZUSTAND_UI_STORE__.getState().openModal('action', { shipId })
@@ -680,7 +738,7 @@ test.describe('Boarding carry-over — boardingDmNextRound (issue #54)', () => {
   test('defender carrying +2 shows the banner in Repel Boarders', async ({ page }) => {
     const { id0 } = await setupShips(page)
     await page.evaluate((id) => {
-      window.__ZUSTAND_BATTLE_STORE__.getState().updateShip(id, { boardingDmNextRound: 2 })
+      window.__ZUSTAND_BATTLE_STORE__.getState().updateShip(id, { boardingDm: 2 })
     }, id0)
     await page.evaluate((shipId) => {
       window.__ZUSTAND_UI_STORE__.getState().openModal('action', { shipId })

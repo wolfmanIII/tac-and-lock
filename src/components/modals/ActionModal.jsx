@@ -15,7 +15,7 @@ const ACTION_ROLE = Object.fromEntries(
   Object.entries(CREW_ACTIONS).flatMap(([role, actions]) => actions.map((a) => [a.id, role])),
 )
 
-/** Actions that show APPLY on failure too (have a failure-path store effect). */
+/** Actions with a store effect on failure — every other failed check only spends the action. */
 const HAS_FAILURE_EFFECT = new Set(['electronic_warfare', 'boost_power_output'])
 
 /** Boarding result table — diff = attacker_total − defender_total. // Trav2022 CRB p.175 */
@@ -177,9 +177,9 @@ export function ActionModal({ payload, onClose }) {
   // Carry-over DM from a previous boarding round's result (CRB p.175 table: the side that
   // "wins" a COMBAT CONTINUES round gets DM+2 into the next one) — this ship's own value,
   // whether it's the attacker (boarding_action) or defender (repel_boarders) rolling here.
-  // Computed and stored by a previous applyAction call (below) but never actually read until
-  // now. // issue #54
-  const boardingCarryDm = ship?.boardingDmNextRound ?? 0
+  // Earned by applyAction (below) as boardingDmNextRound, promoted to boardingDm at round
+  // change. // issues #54, #88
+  const boardingCarryDm = ship?.boardingDm ?? 0
 
   // CRB p.175 checkbox modifiers + the free-typed override + the carry-over above, combined
   // into one net DM applied to the flat 2D6 roll below. // issue #48, #54
@@ -280,8 +280,8 @@ export function ActionModal({ payload, onClose }) {
       case 'commands': { // B3 p.54 — activates next round, see applyCommand
         if (success) {
           applyCommand(shipId, effectiveCommandRole, effect >= 5 ? 2 : 1)
-          spendCrewAction(shipId, 'captain')
         }
+        spendCrewAction(shipId, 'captain') // spent on failure too // B3 p.53, issue #89
         break
       }
 
@@ -296,12 +296,11 @@ export function ActionModal({ payload, onClose }) {
           const armour = boardingResult.armourPiercing ? 0 : (target.currentArmour ?? 0)
           applyDamage(target.id, Math.max(0, hullDmg - armour), shipId)
         }
-        // Store carry-over DM for next boarding round
-        if (boardingResult.carryDm > 0) {
-          const dmSide = boardingResult.side
-          if (dmSide === 'attacker') updateShip(shipId, { boardingDmNextRound: boardingResult.carryDm })
-          if (dmSide === 'defender' && target) updateShip(target.id, { boardingDmNextRound: boardingResult.carryDm })
-        }
+        // Both active carries are consumed by this resolution; the latest result
+        // replaces any pending carry of either side. // issue #88
+        const { side, carryDm } = boardingResult
+        updateShip(shipId, { boardingDm: 0, boardingDmNextRound: side === 'attacker' ? carryDm : 0 })
+        if (target) updateShip(target.id, { boardingDm: 0, boardingDmNextRound: side === 'defender' ? carryDm : 0 })
         break
       }
 
@@ -332,14 +331,15 @@ export function ActionModal({ payload, onClose }) {
   // also covers Commands/Issue Order, since both draw from actionsRemaining.captain. // B3 p.53
   const roleBudget = action ? (budget[ACTION_ROLE[action.id]] ?? 0) : 0
 
+  // A rolled check can always be applied: the action is spent whatever the outcome. // B3 p.53, issue #89
   const canApply = action && roleBudget > 0 && (
     action.id !== 'commands' || commandsRemaining > 0
   ) && (
     action.id === 'boarding_action' ? !!boardingResult :
-    action.difficulty === 0 ||
-    rollResult?.success ||
-    HAS_FAILURE_EFFECT.has(action.id) && rollResult
+    action.difficulty === 0 || !!rollResult
   )
+
+  const onlySpends = action?.difficulty > 0 && rollResult && !rollResult.success && !HAS_FAILURE_EFFECT.has(action.id)
 
   return (
     <div className="p-6 space-y-4" style={{ minWidth: 480 }}>
@@ -655,7 +655,7 @@ export function ActionModal({ payload, onClose }) {
         <button className="flex-1 py-2 text-xs font-display tracking-widest text-gunmetal-400 border border-gunmetal-700 hover:bg-gunmetal-800 rounded" onClick={onClose}>CANCEL</button>
         {canApply && (
           <button className="flex-1 py-2 text-xs font-display tracking-widest text-emerald-400 border border-emerald-800 hover:bg-emerald-900/20 rounded" onClick={applyAction}>
-            APPLY RESULT
+            {onlySpends ? 'SPEND ACTION (FAILED)' : 'APPLY RESULT'}
           </button>
         )}
       </div>

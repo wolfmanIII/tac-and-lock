@@ -305,7 +305,7 @@ Any time during a ship's turn, each crew role may spend its own remaining action
 action — right-click a ship → **Crew Action…** The Captain can also spend a Leadership action to
 grant another role +1 action this round (**Issue Order**), distinct from Commands below.
 
-Select the action type, choose applicable target/options, roll (if required), then click **APPLY RESULT**.
+Select the action type, choose applicable target/options, roll (if required), then click **APPLY RESULT**. A failed check still uses the action: the button reads **SPEND ACTION (FAILED)**.
 
 ### Captain
 
@@ -464,7 +464,7 @@ Only at **Adjacent range**, spent from the Marines' own action budget.
 | 4 to 6 | Boarding succeeded; 2D rounds to pacify | 1D Hull (ignores Armour) |
 | 7 or more | Immediate boarding; ship control passes to attackers | — |
 
-The GM applies the DM carry-over manually as a modifier in the next round's boarding roll.
+The app stores the DM carry-over and adds it automatically to the next round's boarding roll. It lasts one round: applying a Boarding Action consumes it, and an unused carry-over expires at the following round change.
 
 ---
 
