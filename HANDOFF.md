@@ -19,7 +19,7 @@ Dipendenze aggiornate (solo minor/patch).
 
 **Debito noto**: `ShipBentoCard` e `DroneTracker` mai sottoposti ad audit; 3 warning oxlint
 `set-state-in-effect` (`AddShipModal`, `HUD`, `AttackModal`); major non aggiornati (vitest 5,
-jsdom 31, jest-dom 8); `public/field-manual.pdf` non rigenerato per 1.7.1.
+jsdom 31, jest-dom 8).
 
 **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
 tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche
