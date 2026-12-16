@@ -75,7 +75,8 @@ export function HUD() {
 
   const canAdvanceRound = dronesInRange.length === 0
 
-  useEffect(() => { if (canAdvance) setBlockMsg(null) }, [canAdvance])
+  // Drop a stale block message as soon as advancing is allowed again (state adjusted during render)
+  if (canAdvance && blockMsg) setBlockMsg(null)
 
   const handleAdvance = useCallback(() => {
     if (!canAdvance) {

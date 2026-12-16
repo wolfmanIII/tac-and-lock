@@ -74,9 +74,10 @@ export function AddShipModal({ onClose }) {
   )
   const selected = profiles.find((p) => p.id === selectedId) ?? null
 
-  useEffect(() => {
-    setTokenShape(DEFAULT_TOKEN_SHAPE_BY_CATEGORY[selected?.category] ?? 'courier')
-  }, [selectedId, selected?.category])
+  function selectProfile(profile) {
+    setSelectedId(profile.id)
+    setTokenShape(DEFAULT_TOKEN_SHAPE_BY_CATEGORY[profile.category] ?? 'courier')
+  }
 
   function handleConfirm() {
     if (!selected) return
@@ -106,7 +107,7 @@ export function AddShipModal({ onClose }) {
           return (
             <button
               key={p.id}
-              onClick={() => setSelectedId(p.id)}
+              onClick={() => selectProfile(p)}
               className={`w-full text-left px-3 py-1.5 font-mono text-xs transition-colors flex items-center gap-2 border-l-2 ${
                 isSel
                   ? 'bg-bronze-950 text-bronze-200 border-bronze-400'

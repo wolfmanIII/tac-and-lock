@@ -6,7 +6,7 @@
  * Each step's positive Effect carries as DM to the next step.
  */
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { useBattleStore } from '../../store/battleStore.js'
 import { useUIStore }     from '../../store/uiStore.js'
 import { WEAPONS }        from '../../data/weapons.js'
@@ -184,10 +184,6 @@ export function AttackModal({ payload, onClose }) {
   const target  = ships.find((s) => s.id === targetId)
   const bandKey = attacker && target ? pairKey(attacker.id, target.id) : null
   const band    = bandKey ? (rangeBands[bandKey] ?? 'Long') : 'Long'
-
-  // Reset the manual override whenever the target changes — otherwise the previous
-  // target's evasion value would stay "frozen" onto the newly selected target.
-  useEffect(() => { setEvasionDmOverride(null) }, [targetId])
 
   const evasionDm = evasionDmOverride ?? (target?.evasionDm ?? 0)
 
@@ -525,7 +521,11 @@ export function AttackModal({ payload, onClose }) {
           <p className="font-mono text-[10px] text-gunmetal-500 tracking-widest uppercase">TARGET</p>
           <select
             value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
+            onChange={(e) => {
+              setTargetId(e.target.value)
+              // The manual evasion override belongs to the previous target
+              setEvasionDmOverride(null)
+            }}
             className="w-full bg-gunmetal-800 border border-gunmetal-600 text-gunmetal-200 font-mono text-sm rounded px-2 py-1.5 focus:border-bronze-400/60 outline-none"
           >
             {targets.map((t) => <option key={t.id} value={t.id}>{t.profile?.name ?? t.id}</option>)}
