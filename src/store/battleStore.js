@@ -209,6 +209,11 @@ export const useBattleStore = create((set, get) => {
       isDogfightRange(d.currentBand) && !isDogfightRange(s.drones[i].currentBand),
     )
 
+    // Drones that ran out of endurance this round (inert, dropped from the tracker)
+    const expiredDrones   = advancedDrones.filter((d, i) =>
+      d.detonated && !s.drones[i].detonated,
+    )
+
     // Emergency Repair's critical-hit fix relapses once its 1D-round timer expires
     // (Effect 5+ repairs have expiresRound === null — "lasts rest of combat", no
     // relapse tracked within a single engagement). // B3 p.57, issue #64
@@ -285,6 +290,10 @@ export const useBattleStore = create((set, get) => {
             message: `⚠ ${newlyInRange.length} drone(s) closed to engagement range.`,
           })]
         : []),
+      ...expiredDrones.map((d) => makeLogEntry({
+        round: nextRound, phase: 'initiative', type: 'system', shipId: d.ownerId,
+        message: `${WEAPONS[d.weaponId]?.name ?? d.weaponId}: endurance exhausted — drone inert.`,
+      })),
       ...endedPursuitKeys.map((key) => {
         const [idA, idB] = key.split('::')
         const nameA = s.ships.find((sh) => sh.id === idA)?.profile.name ?? idA
