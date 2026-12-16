@@ -4,22 +4,12 @@ import { RANGE_BANDS } from '../../data/rangeBands.js'
 import { pairKey, getCloserBand, getFartherBand } from '../../utils/rangeBands.js'
 import { getAssignedSkill, getAssignedCharacteristic } from '../../utils/crew.js'
 import { getCharDM, roll2D6 } from '../../utils/dice.js'
+import { rollPilotCheck } from '../../utils/pilotCheck.js'
+import { DroneOpenSection } from './DroneOpenSection.jsx'
 
 /** Pilot action budget for a ship this round — warn-only, never hard-blocked (GM-paced). // 2300AD B3 p.53 */
 function pilotBudget(ship) {
   return ship?.actionsRemaining?.pilot ?? 0
-}
-
-/** Opposed Pilot (DEX) check for one ship — TAC Speed is a fixed DM, never spent. // 2300AD B3 p.54 */
-function rollPilotCheck(ship) {
-  const pilotSkill = getAssignedSkill('pilot', ship.crewAssignments, ship.crew)
-  const dexChar    = getAssignedCharacteristic('pilot', ship.crewAssignments, ship.crew, 'DEX')
-  const dexDm      = getCharDM(dexChar)
-  const tacSpeed   = ship.currentTacSpeed ?? 0
-  const commandDm  = (ship.commandBonus ?? []).find((cb) => cb.role === 'pilot')?.dm ?? 0
-  const dice       = roll2D6()
-  const total      = dice[0] + dice[1] + pilotSkill + dexDm + tacSpeed + commandDm
-  return { dice, pilotSkill, dexDm, tacSpeed, commandDm, total }
 }
 
 export function ManoeuvreModal({ payload, onClose }) {
@@ -281,6 +271,11 @@ export function ManoeuvreModal({ payload, onClose }) {
           </div>
         )}
       </div>
+
+      {/* Open against an incoming drone // 2300AD B3 p.54–55 */}
+      {shipId && ships.some((s) => s.id === shipId) && (
+        <DroneOpenSection ship={ships.find((s) => s.id === shipId)} onDone={onClose} />
+      )}
 
       {/* GM override: set band directly */}
       <div>

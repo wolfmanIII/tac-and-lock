@@ -1354,6 +1354,32 @@ export const useBattleStore = create((set, get) => {
       },
     ),
 
+    /**
+     * Apply the Effect of an opposed Pilot check between a drone and its target. Only the
+     * drone↔target band changes; `ownerBand` is untouched. // 2300AD B3 p.54–55, issue #95
+     * @param {string} droneId
+     * @param {'closer' | 'farther'} direction
+     * @param {number} bandsChanged
+     */
+    manoeuvreDrone: wh(
+      (droneId) => !!get().drones.find((d) => d.id === droneId && !d.destroyed && !d.detonated),
+      (droneId, direction, bandsChanged) => {
+        const { round, phase } = get()
+        const drone   = get().drones.find((d) => d.id === droneId)
+        const newBand = moveBands(drone.currentBand, direction, bandsChanged)
+        if (newBand === drone.currentBand) return
+        const target  = get().ships.find((s) => s.id === drone.targetId)
+
+        set((s) => ({
+          drones: s.drones.map((d) => d.id !== droneId ? d : { ...d, currentBand: newBand }),
+          log: [...s.log, makeLogEntry({
+            round, phase, type: 'manoeuvre', shipId: drone.targetId,
+            message: `${target?.profile.name} ↔ ${WEAPONS[drone.weaponId]?.name ?? drone.weaponId}: ${drone.currentBand} → ${newBand} (Pilot Effect ${bandsChanged})`,
+          })],
+        }))
+      },
+    ),
+
     // === ROUND / PHASE ADVANCEMENT ===
 
     /**
