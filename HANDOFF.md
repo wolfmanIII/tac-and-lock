@@ -8,7 +8,7 @@
 
 **Versione**: 1.7.3
 
-**Test**: 628 unit test (Vitest, 7 file) e 264 test E2E (Playwright, 13 spec file) — entrambe
+**Test**: 632 unit test (Vitest, 8 file) e 269 test E2E (Playwright, 14 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
 
 **Issue tracker**: nessuna issue aperta. **Sesto e settimo audit (2026-12-15/16)**: #85–89,
@@ -32,7 +32,7 @@ contrapposto (B3 p.54–55). Regola su `ownerBand`: vedi nota sotto.
 
 **Dopo la v1.7.3 (non rilasciato)**: il DM di Commands (B3 p.54) ora vale per ogni check del ruolo
 destinatario; un drone che chiude con check Pilot fa crescere `ownerBand` (decisione di progetto,
-B3 non definisce la geometria). Test: 628 unit, 269 E2E (14 spec file). `field-manual.pdf` da
+B3 non definisce la geometria). Test: 632 unit (8 file), 269 E2E (14 spec file). `field-manual.pdf` da
 rigenerare al prossimo rilascio.
 
 **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84

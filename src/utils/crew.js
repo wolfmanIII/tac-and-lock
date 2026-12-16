@@ -1,5 +1,7 @@
 // 2300AD B3 p.53 — Ship crew roles and skill resolution.
 
+import { getCharDM } from './dice.js'
+
 /**
  * Canonical crew roles and the primary skill used in combat for each.
  * Marine added for 2300AD boarding actions.
@@ -208,4 +210,19 @@ export function migrateCrew(raw, id) {
 /** Captain's Command DM currently active on a role (0 if none). // 2300AD B3 p.54 */
 export function getCommandDm(ship, role) {
   return (ship.commandBonus ?? []).find((cb) => cb.role === role)?.dm ?? 0
+}
+
+/**
+ * Every DM a crew role brings to one of its checks. Use it for any new check, so the
+ * Captain's Command DM cannot be left out. // 2300AD B3 p.54
+ * @param {object} ship
+ * @param {string} role
+ * @param {string} [characteristic] — defaults to the role's primary one
+ * @returns {{ skill: number, charDm: number, commandDm: number, total: number }}
+ */
+export function getRoleDms(ship, role, characteristic) {
+  const skill     = getAssignedSkill(role, ship.crewAssignments, ship.crew)
+  const charDm    = getCharDM(getAssignedCharacteristic(role, ship.crewAssignments, ship.crew, characteristic))
+  const commandDm = getCommandDm(ship, role)
+  return { skill, charDm, commandDm, total: skill + charDm + commandDm }
 }

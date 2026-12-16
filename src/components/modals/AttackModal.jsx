@@ -12,7 +12,7 @@ import { useUIStore }     from '../../store/uiStore.js'
 import { WEAPONS }        from '../../data/weapons.js'
 import { SENSOR_TIME_LAG_DM } from '../../data/rangeBands.js'
 import { pairKey }        from '../../utils/rangeBands.js'
-import { getAssignedSkill, getAssignedCharacteristic, getCommandDm } from '../../utils/crew.js'
+import { getAssignedSkill, getAssignedCharacteristic, getRoleDms } from '../../utils/crew.js'
 import { getCharDM, roll2D6, fmtDm } from '../../utils/dice.js'
 import { getRangeDM, rollDamage, rollFullAuto, getAutoScore, isSurfaceFixtureDamage, isInternalCriticalHit, buildCritChain, getWeaponTraitAttackDm, computeEffectiveSignature, getEasyTargetAttackDm, getEasyTargetDamageMultiplier, getAtmosphericTargetDm, getOrtilleryDm, getFireControlDm, getScreenDm, getTargetingSystemDm, getArrayDeploymentDm } from '../../utils/combat.js'
 import { DiceInput } from '../forms/DiceInput.jsx'
@@ -72,11 +72,14 @@ function StepIndicator({ current }) {
   )
 }
 
-function RollBlock({ dm, onRoll, onManual, result, target, disabled = false }) {
+function RollBlock({ dm, commandDm = 0, onRoll, onManual, result, target, disabled = false }) {
   const [showManual, setShowManual] = useState(false)
 
   return (
     <div className="space-y-2">
+      {commandDm !== 0 && (
+        <p className="font-mono text-[10px] text-bronze-400">incl. Command DM{fmtDm(commandDm)}</p>
+      )}
       <div className="flex items-center gap-3">
         <button
           className="px-3 py-1.5 text-xs font-display tracking-widest text-bronze-400 border border-bronze-400/40 hover:bg-bronze-400/10 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -200,11 +203,8 @@ export function AttackModal({ payload, onClose }) {
   // Engineer assist — Routine (8+) Engineer (power) INT, same skill/role regardless of
   // which step it assists // 2300AD B3 p.56, issue #26
   const engineerAssistDms = useMemo(() => {
-    if (!attacker) return { skill: 0, intDm: 0, total: 0 }
-    const skill = getAssignedSkill('engineer', attacker.crewAssignments, attacker.crew)
-    const intDm = getCharDM(getAssignedCharacteristic('engineer', attacker.crewAssignments, attacker.crew))
-    const commandDm = getCommandDm(attacker, 'engineer') // B3 p.54
-    return { skill, intDm, commandDm, total: skill + intDm + commandDm }
+    if (!attacker) return { skill: 0, charDm: 0, commandDm: 0, total: 0 }
+    return getRoleDms(attacker, 'engineer')
   }, [attacker])
 
   // Step 1: no Effect band given in B3 for this assist — same raw-Effect pattern as the
@@ -219,14 +219,11 @@ export function AttackModal({ payload, onClose }) {
 
   const step1Dms = useMemo(() => {
     if (!attacker || !target) return { rows: [], total: 0 }
-    const sensorSkill = getAssignedSkill('sensor_operator', attacker.crewAssignments, attacker.crew)
-    const intChar     = getAssignedCharacteristic('sensor_operator', attacker.crewAssignments, attacker.crew)
-    const intDm       = getCharDM(intChar)
+    const { skill: sensorSkill, charDm: intDm, commandDm } = getRoleDms(attacker, 'sensor_operator')
     const sig       = computeEffectiveSignature(target) // // 2300AD B3 p.57
     const sensorQDm = attacker.sensors?.dm ?? 0
     const timeLagDm = SENSOR_TIME_LAG_DM[band] ?? 0
     // Evade penalizes both Electronics(sensors) and Gunner checks // 2300AD B3 p.54
-    const commandDm = getCommandDm(attacker, 'sensor_operator') // B3 p.54
     const total = sensorSkill + intDm + sig.effective + sensorQDm + timeLagDm + evasionDm + sensorAssistDm + commandDm
     const sigLabel = sig.delta !== 0
       ? `Target Signature (${sig.base}${sig.delta > 0 ? '+' : ''}${sig.delta})`
@@ -240,7 +237,7 @@ export function AttackModal({ payload, onClose }) {
         [`Time-lag (${band})`, timeLagDm],
         ['Target evasion',     evasionDm],
         ...(sensorAssistDm !== 0 ? [['Engineer assist', sensorAssistDm]] : []),
-        ...(commandDm !== 0 ? [['Command (Captain)', commandDm]] : []),
+        ['Command (Captain)', commandDm],
       ],
       total,
     }
@@ -250,11 +247,8 @@ export function AttackModal({ payload, onClose }) {
 
   const step2Dms = useMemo(() => {
     if (!attacker) return { rows: [], total: 0 }
-    const pilotSkill = getAssignedSkill('pilot', attacker.crewAssignments, attacker.crew)
-    const dexChar    = getAssignedCharacteristic('pilot', attacker.crewAssignments, attacker.crew, 'DEX')
-    const dexDm      = getCharDM(dexChar)
+    const { skill: pilotSkill, charDm: dexDm, commandDm } = getRoleDms(attacker, 'pilot', 'DEX')
     const tacSpeed   = attacker.currentTacSpeed ?? attacker.tacSpeed ?? 1
-    const commandDm  = getCommandDm(attacker, 'pilot') // B3 p.54
     const total = pilotSkill + dexDm + tacSpeed + step1CarryEffect + pilotAssistDm + commandDm
     return {
       rows: [
@@ -263,7 +257,7 @@ export function AttackModal({ payload, onClose }) {
         ['TAC Speed',         tacSpeed],
         ['Carry (Step 1)',    step1CarryEffect],
         ...(pilotAssistDm !== 0 ? [['Engineer assist (TAC Speed)', pilotAssistDm]] : []),
-        ...(commandDm !== 0 ? [['Command (Captain)', commandDm]] : []),
+        ['Command (Captain)', commandDm],
       ],
       total,
     }
@@ -285,11 +279,8 @@ export function AttackModal({ payload, onClose }) {
   // bypassing the Sensor Operator (Very Difficult 12+, Gunner EDU). // 2300AD B3 p.53
   const hasUtesSolution = attacker?.utesSolutionSlotIdx === weaponIdx && attacker?.utesSolutionDm != null
   const utesDevDms = useMemo(() => {
-    if (!attacker) return { skill: 0, eduDm: 0, total: 0 }
-    const skill = getAssignedSkill(gunnerRole, attacker.crewAssignments, attacker.crew)
-    const eduDm = getCharDM(getAssignedCharacteristic(gunnerRole, attacker.crewAssignments, attacker.crew, 'EDU'))
-    const commandDm = getCommandDm(attacker, gunnerRole) // B3 p.54
-    return { skill, eduDm, commandDm, total: skill + eduDm + commandDm }
+    if (!attacker) return { skill: 0, charDm: 0, commandDm: 0, total: 0 }
+    return getRoleDms(attacker, gunnerRole, 'EDU')
   }, [attacker, gunnerRole])
   const [utesDevResult, setUtesDevResult] = useState(null)
 
@@ -315,17 +306,13 @@ export function AttackModal({ payload, onClose }) {
 
   const step3Dms = useMemo(() => {
     if (!attacker || !weapon) return { rows: [], total: 0 }
-    const gunnerSkill    = getAssignedSkill(gunnerRole, attacker.crewAssignments, attacker.crew)
-    const intChar        = getAssignedCharacteristic(gunnerRole, attacker.crewAssignments, attacker.crew)
-    const intDm          = getCharDM(intChar)
+    const { skill: gunnerSkill, charDm: intDm, commandDm } = getRoleDms(attacker, gunnerRole)
     const fireControlDm  = getFireControlDm(attacker.software)
     const rangeDm        = getRangeDM(weaponId, band)
     const weaponTraitDm  = getWeaponTraitAttackDm(weapon.traits) // Accurate +1, Slow −2 // B3 p.59
     // EW penalty: find any ship currently jamming the attacker // B3 p.55
     const jammer = ships.find((s) => s.ewTarget === attacker.id)
     const jammerPenalty = jammer?.ewEffect ?? 0 // already negative
-    // Captain's Command this round, if it targeted this weapon's Gunner role // B3 p.54
-    const commandDm = getCommandDm(attacker, gunnerRole)
     // Stationary or reaction-drive target — Firing Solution is trivial // B3 p.56
     const easyTargetDm = getEasyTargetAttackDm(target)
     // Planetary surface / atmospheric flight range modifiers, and Ortillery vs. surface targets // B3 p.56, p.59
@@ -679,11 +666,9 @@ export function AttackModal({ payload, onClose }) {
             {budget[gunnerRole] <= 0 && (
               <p className="font-mono text-[10px] text-red-400">{gunnerLabel} has no actions left this round (Gunnery cap — B3 p.53).</p>
             )}
-            {utesDevDms.commandDm !== 0 && (
-              <p className="font-mono text-[10px] text-bronze-400">incl. Command DM{fmtDm(utesDevDms.commandDm)}</p>
-            )}
             <RollBlock
               dm={utesDevDms.total}
+              commandDm={utesDevDms.commandDm}
               onRoll={rollUtesDev}
               onManual={manualUtesDev}
               result={utesDevResult}
@@ -750,11 +735,9 @@ export function AttackModal({ payload, onClose }) {
               Engineer assist (optional) · Routine (8+) · Engineer (power) · INT
               {budget.engineer <= 0 && <span className="text-red-400 normal-case"> — Engineer has no actions left this round</span>}
             </p>
-            {engineerAssistDms.commandDm !== 0 && (
-              <p className="font-mono text-[10px] text-bronze-400">incl. Command DM{fmtDm(engineerAssistDms.commandDm)}</p>
-            )}
             <RollBlock
               dm={engineerAssistDms.total}
+              commandDm={engineerAssistDms.commandDm}
               onRoll={rollSensorAssist}
               onManual={manualSensorAssist}
               result={sensorAssistResult}
@@ -822,11 +805,9 @@ export function AttackModal({ payload, onClose }) {
               Engineer assist (optional) · Routine (8+) · Engineer (power) · INT
               {budget.engineer <= 0 && <span className="text-red-400 normal-case"> — Engineer has no actions left this round</span>}
             </p>
-            {engineerAssistDms.commandDm !== 0 && (
-              <p className="font-mono text-[10px] text-bronze-400">incl. Command DM{fmtDm(engineerAssistDms.commandDm)}</p>
-            )}
             <RollBlock
               dm={engineerAssistDms.total}
+              commandDm={engineerAssistDms.commandDm}
               onRoll={rollPilotAssist}
               onManual={manualPilotAssist}
               result={pilotAssistResult}

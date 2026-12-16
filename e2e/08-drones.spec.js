@@ -5,7 +5,7 @@
  */
 
 import { test, expect } from '@playwright/test'
-import { clearAppState, addShipsToStore, gotoBattle, startCombat, drainActors } from './helpers.js'
+import { clearAppState, addShipsToStore, gotoBattle, startCombat, drainActors, injectDrone } from './helpers.js'
 
 const SHIPS_WITH_DRONES = [
   { name: 'ISV-2 Trilon', faction: 'players', weapons: [{ weaponId: 'ritage1', count: 4, label: 'Drone bay', targetingSystem: 'light_tta' }] },
@@ -32,36 +32,6 @@ async function launchDrones(page, count = 1) {
   await modalBody(page).getByRole('button', { name: String(count), exact: true }).click()
   await page.getByText('LAUNCH 🚀').click()
   await expect(page.getByText('LAUNCH DRONE')).not.toBeVisible()
-}
-
-/**
- * Inject a drone directly into the store, already at the given band. `ownerBand` defaults to
- * 'Adjacent' (matching real launchDrone) — distance from the drone's owner/controller, used
- * by the B3 p.55 lightspeed lag DM, distinct from `band` (distance from its target). // issue #49
- * `shotsRemaining` defaults to 1 (single-shot lifecycle, matching every pre-#62 test's
- * assumption) — tests exercising the magazine mechanic (issue #62) pass it explicitly.
- */
-async function injectDrone(page, { band = 'Close', ownerBand = 'Adjacent', weaponId = 'ritage1', shotsRemaining = 1 } = {}) {
-  return page.evaluate(({ band, ownerBand, weaponId, shotsRemaining }) => {
-    const store = window.__ZUSTAND_BATTLE_STORE__
-    const ships = store.getState().ships
-    const drone = {
-      id: 'test-drone-001',
-      ownerId: ships[0].id,
-      targetId: ships[1].id,
-      weaponId,
-      currentBand: band,
-      ownerBand,
-      roundsElapsed: 0,
-      enduranceRounds: 60,
-      shotsRemaining,
-      destroyed: false,
-      detonated: false,
-      launchedRound: 1,
-    }
-    store.setState((s) => ({ drones: [...s.drones, drone] }))
-    return drone.id
-  }, { band, ownerBand, weaponId, shotsRemaining })
 }
 
 test.describe('Drone launch', () => {

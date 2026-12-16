@@ -13,8 +13,7 @@ import {
   getAssignedCharacteristic,
   getEffectiveSkill,
   migrateCrew,
-  buildActionBudget,
-} from './crew.js'
+  buildActionBudget, getRoleDms } from './crew.js'
 
 // === CREW_SKILLS ===
 
@@ -335,5 +334,21 @@ describe('migrateCrew', () => {
     expect(m.role).toBe('pilot')
     expect(m.skills.pilot).toBe(3)
     expect(m.skills.sensors).toBe(1)
+  })
+})
+
+describe('getRoleDms', () => {
+  const ship = {
+    crew: [{ id: 'c1', skills: { pilot: 2 }, characteristics: { DEX: 9 } }],
+    crewAssignments: { pilot: 'c1' },
+    commandBonus: [{ role: 'pilot', dm: 2 }],
+  }
+
+  it('adds skill, characteristic DM and Command DM', () => {
+    expect(getRoleDms(ship, 'pilot', 'DEX')).toEqual({ skill: 2, charDm: 1, commandDm: 2, total: 5 })
+  })
+
+  it('has no Command DM for a role without an order', () => {
+    expect(getRoleDms(ship, 'engineer').commandDm).toBe(0)
   })
 })

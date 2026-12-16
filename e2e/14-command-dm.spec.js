@@ -3,7 +3,7 @@
  */
 
 import { test, expect } from '@playwright/test'
-import { clearAppState, gotoBattle, addShipsToStore } from './helpers.js'
+import { clearAppState, gotoBattle, addShipsToStore, injectDrone } from './helpers.js'
 
 const SHIPS = [
   { name: 'ISV-2 Trilon', faction: 'players', weapons: [{ weaponId: 'll98', count: 1, label: 'Laser', targetingSystem: 'light_tta' }] },
@@ -16,18 +16,12 @@ async function commandAndOpen(page, shipIdx, roles, modalId, payloadKey) {
     const store = window.__ZUSTAND_BATTLE_STORE__
     const ships = store.getState().ships
     for (const [role, dm] of roles) store.getState().applyCommand(ships[shipIdx].id, role, dm)
-    const payload = payloadKey === 'droneId' ? { droneId: 'd1' } : { [payloadKey]: ships[shipIdx].id }
+    const payload = payloadKey === 'droneId' ? { droneId: 'test-drone-001' } : { [payloadKey]: ships[shipIdx].id }
     window.__ZUSTAND_UI_STORE__.getState().openModal(modalId, payload)
   }, { shipIdx, roles, modalId, payloadKey })
 }
 
 const commandRows = (page) => page.getByText('Command (Captain)', { exact: true })
-
-async function enterDice(page, nth = 0) {
-  await page.getByText('enter manually').nth(nth).click()
-  await page.locator('input[type="number"]').nth(0).fill('6')
-  await page.locator('input[type="number"]').nth(1).fill('6')
-}
 
 test.beforeEach(async ({ page }) => {
   await clearAppState(page)
@@ -51,14 +45,7 @@ test.describe('Ship Firing Solution', () => {
 
 test.describe('Drone', () => {
   test.beforeEach(async ({ page }) => {
-    await page.evaluate(() => {
-      const store = window.__ZUSTAND_BATTLE_STORE__
-      const [a, b] = store.getState().ships
-      store.setState({ drones: [{
-        id: 'd1', ownerId: a.id, targetId: b.id, weaponId: 'ritage1', currentBand: 'Close', ownerBand: 'Adjacent',
-        roundsElapsed: 0, enduranceRounds: 60, shotsRemaining: 5, destroyed: false, detonated: false, launchedRound: 1,
-      }] })
-    })
+    await injectDrone(page, { shotsRemaining: 5 })
   })
 
   test('the defender\'s Point Defence carries its Gunner Command DM', async ({ page }) => {

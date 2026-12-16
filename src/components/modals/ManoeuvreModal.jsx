@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useBattleStore } from '../../store/battleStore.js'
 import { RANGE_BANDS } from '../../data/rangeBands.js'
 import { pairKey, getCloserBand, getFartherBand } from '../../utils/rangeBands.js'
-import { getAssignedSkill, getAssignedCharacteristic, getCommandDm } from '../../utils/crew.js'
-import { getCharDM, roll2D6 } from '../../utils/dice.js'
+import { getRoleDms } from '../../utils/crew.js'
+import { roll2D6 } from '../../utils/dice.js'
 import { rollPilotCheck } from '../../utils/pilotCheck.js'
 import { DroneOpenSection } from './DroneOpenSection.jsx'
 
@@ -83,11 +83,7 @@ export function ManoeuvreModal({ payload, onClose }) {
   function rollEvasion(shipId) {
     const ship       = ships.find((s) => s.id === shipId)
     if (!ship) return
-    const pilotSkill = getAssignedSkill('pilot', ship.crewAssignments, ship.crew)
-    const dexChar    = getAssignedCharacteristic('pilot', ship.crewAssignments, ship.crew, 'DEX')
-    const dexDm      = getCharDM(dexChar)
-    // Captain's Command from a previous round, if it targeted this ship's pilot // B3 p.54
-    const commandDm  = getCommandDm(ship, 'pilot')
+    const { skill: pilotSkill, charDm: dexDm, commandDm } = getRoleDms(ship, 'pilot', 'DEX')
     const dice       = roll2D6()
     const total      = dice[0] + dice[1] + pilotSkill + dexDm + commandDm
     const effect     = total - 10  // opposed vs enemy Pilot (assume enemy also rolls ~10)

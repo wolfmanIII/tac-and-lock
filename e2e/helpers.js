@@ -188,3 +188,33 @@ export async function endRound(page) {
   await drainActors(page)
   await page.getByText('NEXT ROUND ⟶').click()
 }
+
+/**
+ * Inject a drone directly into the store, already at the given band. `ownerBand` defaults to
+ * 'Adjacent' (matching real launchDrone) — distance from the drone's owner/controller, used
+ * by the B3 p.55 lightspeed lag DM, distinct from `band` (distance from its target). // issue #49
+ * `shotsRemaining` defaults to 1 (single-shot lifecycle, matching every pre-#62 test's
+ * assumption) — tests exercising the magazine mechanic (issue #62) pass it explicitly.
+ */
+export async function injectDrone(page, { band = 'Close', ownerBand = 'Adjacent', weaponId = 'ritage1', shotsRemaining = 1 } = {}) {
+  return page.evaluate(({ band, ownerBand, weaponId, shotsRemaining }) => {
+    const store = window.__ZUSTAND_BATTLE_STORE__
+    const ships = store.getState().ships
+    const drone = {
+      id: 'test-drone-001',
+      ownerId: ships[0].id,
+      targetId: ships[1].id,
+      weaponId,
+      currentBand: band,
+      ownerBand,
+      roundsElapsed: 0,
+      enduranceRounds: 60,
+      shotsRemaining,
+      destroyed: false,
+      detonated: false,
+      launchedRound: 1,
+    }
+    store.setState((s) => ({ drones: [...s.drones, drone] }))
+    return drone.id
+  }, { band, ownerBand, weaponId, shotsRemaining })
+}

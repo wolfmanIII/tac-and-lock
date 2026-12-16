@@ -93,6 +93,12 @@ function BoardingModifierChecks({
   )
 }
 
+/** The Command DM already folded into the rolls of the selected action. // 2300AD B3 p.54 */
+function CommandNote({ dm }) {
+  if (dm === 0) return null
+  return <p className="text-[10px] font-mono text-bronze-400">Command (Captain) DM{fmtDm(dm)} included // B3 p.54</p>
+}
+
 export function ActionModal({ payload, onClose }) {
   const { shipId } = payload ?? {}
 
@@ -282,7 +288,7 @@ export function ActionModal({ payload, onClose }) {
         if (success) updateShip(shipId, { improveCriticalThreshold: effect >= 6 ? 4 : 5 })
         break
 
-      case 'commands': { // B3 p.54 — activates next round, see applyCommand
+      case 'commands': { // B3 p.54 — active this round, see applyCommand
         if (success) {
           applyCommand(shipId, effectiveCommandRole, effect >= 5 ? 2 : 1)
         }
@@ -493,9 +499,6 @@ export function ActionModal({ payload, onClose }) {
           {/* Boarding Action — flat 2D+mods both sides, no skill check // Trav2022 CRB p.175 */}
           {action.id === 'boarding_action' && (
             <div className="space-y-3">
-              {commandDm !== 0 && (
-                <p className="text-[10px] font-mono text-bronze-400">Command (Captain) DM{fmtDm(commandDm)} included // B3 p.54</p>
-              )}
               {boardingCarryDm !== 0 && (
                 <p className="text-[10px] font-mono text-bronze-400 bg-bronze-950/30 border border-bronze-800/50 rounded px-2 py-1">
                   Carrying {boardingCarryDm > 0 ? '+' : ''}{boardingCarryDm} into this round from the previous boarding result // CRB p.175
@@ -569,9 +572,6 @@ export function ActionModal({ payload, onClose }) {
               result into the attacker's Boarding Action modal as DEFENDER TOTAL. // Trav2022 CRB p.175 */}
           {action.id === 'repel_boarders' && (
             <div className="space-y-1.5">
-              {commandDm !== 0 && (
-                <p className="text-[10px] font-mono text-bronze-400">Command (Captain) DM{fmtDm(commandDm)} included // B3 p.54</p>
-              )}
               {boardingCarryDm !== 0 && (
                 <p className="text-[10px] font-mono text-bronze-400 bg-bronze-950/30 border border-bronze-800/50 rounded px-2 py-1">
                   Carrying {boardingCarryDm > 0 ? '+' : ''}{boardingCarryDm} into this round from the previous boarding result // CRB p.175
@@ -607,6 +607,8 @@ export function ActionModal({ payload, onClose }) {
             </div>
           )}
 
+          <CommandNote dm={commandDm} />
+
           {roleBudget <= 0 && (
             <p className="text-[10px] font-mono text-red-400">
               {CREW_SKILLS[ACTION_ROLE[action.id]] ?? ACTION_ROLE[action.id]} ({ACTION_ROLE[action.id]}) has no actions left this round.
@@ -639,11 +641,6 @@ export function ActionModal({ payload, onClose }) {
                 </p>
               )}
               {manualMode && <DiceInput dm={skillLevel + encryptedCommsDm + commandDm} onChange={onManual} />}
-              {commandDm !== 0 && (
-                <p className="text-[10px] font-mono text-bronze-400">
-                  Command (Captain) DM{fmtDm(commandDm)} applied to this roll // B3 p.54
-                </p>
-              )}
               <p className="text-[9px] font-mono text-gunmetal-600">
                 Acting out of the Captain's declared order: mark it in Crew Discipline (DM−1) // 2300AD B3 p.53
               </p>
