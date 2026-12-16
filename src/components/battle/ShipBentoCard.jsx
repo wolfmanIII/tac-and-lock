@@ -84,10 +84,13 @@ export function ShipBentoCard({ ship }) {
               </span>
             </Tooltip>
           )}
+          {/* Negative DM = Crew Discipline: the role disobeyed an order // B3 p.53–54 */}
           {(ship.commandBonus ?? []).map((cb) => (
-            <Tooltip key={cb.role} content={`Captain's Command: DM+${cb.dm} to ${cb.role} this round`}>
-              <span className="text-[10px] text-emerald-400 border border-emerald-800 rounded px-1">
-                CMD +{cb.dm}
+            <Tooltip key={cb.role} content={cb.dm < 0
+              ? `${cb.role} disobeyed the Captain's order: DM${cb.dm} this round`
+              : `Captain's Command: DM+${cb.dm} to ${cb.role} this round`}>
+              <span className={`text-[10px] border rounded px-1 ${cb.dm < 0 ? 'text-red-400 border-red-800' : 'text-emerald-400 border-emerald-800'}`}>
+                {cb.dm < 0 ? `DISOBEY ${cb.dm}` : `CMD +${cb.dm}`}
               </span>
             </Tooltip>
           ))}
