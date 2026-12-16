@@ -17,9 +17,13 @@ corso (#86, #87), DM carry-over boarding azzerato al cambio round (#88: ora `boa
 diventa `boardingDm` al round successivo), check crew fallito che non spendeva l'azione (#89).
 Dipendenze aggiornate (solo minor/patch).
 
-**Debito noto**: `ShipBentoCard` e `DroneTracker` mai sottoposti ad audit; 3 warning oxlint
-`set-state-in-effect` (`AddShipModal`, `HUD`, `AttackModal`); major non aggiornati (vitest 5,
-jsdom 31, jest-dom 8).
+**Ottavo audit (2026-12-16)**: #90–93 (badge Crew Discipline, gating turno su `DroneTracker` e
+menu contestuale, log endurance droni), in `[Unreleased]` del CHANGELOG — non ancora rilasciate.
+Debito precedente chiuso: audit di `ShipBentoCard`/`DroneTracker`, 3 warning oxlint, major dei
+test tool (vitest 5, jsdom 31, jest-dom 8). Ora 261 test E2E (13 spec file), lint pulito.
+
+**Limite noto, non toccato**: un drone già a Close/Adjacent resta lì anche se il bersaglio si
+allontana con Open (`advanceDroneOneRound` non guarda le manovre) — scelta di modello da discutere.
 
 **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
 tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche
