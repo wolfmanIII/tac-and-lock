@@ -24,7 +24,7 @@ test.describe('Battle setup', () => {
 
   test('faction headers appear', async ({ page }) => {
     await addShipsToStore(page)
-    await expect(page.getByText('GIOCATORI')).toBeVisible()
+    await expect(page.getByText('PLAYERS')).toBeVisible()
     await expect(page.getByText('NPC')).toBeVisible()
   })
 

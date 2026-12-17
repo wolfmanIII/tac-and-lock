@@ -16,9 +16,9 @@ import { DroneTracker } from './DroneTracker.jsx'
 // ── Faction constants ─────────────────────────────────────────────────────────
 
 const FACTION_LABELS = {
-  players: 'GIOCATORI',
+  players: 'PLAYERS',
   npc:     'NPC',
-  neutral: 'NEUTRALI',
+  neutral: 'NEUTRAL',
 }
 
 const FACTION_HEADER_CLASS = {
