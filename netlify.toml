@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Consolidate SEO/backlink authority onto the custom domain: search engines
+# otherwise index the netlify.app subdomain as a duplicate of tac.nav-fi-3.space.
+[[redirects]]
+  from = "https://tac-and-lock.netlify.app/*"
+  to = "https://tac.nav-fi-3.space/:splat"
+  status = 301
+  force = true

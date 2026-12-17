@@ -39,3 +39,6 @@ playwright-report/
 # Vitest coverage
 coverage/
 .codegraph/
+
+# Netlify local site link
+.netlify
