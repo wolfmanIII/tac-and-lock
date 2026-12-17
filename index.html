@@ -7,7 +7,46 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TAC &amp; LOCK</title>
+    <title>TAC &amp; LOCK · 2300AD Space Combat Simulator</title>
+    <meta name="description" content="Free browser-based virtual tabletop for 2300AD starship combat. Range-band movement, 3-step firing solutions, drones and missiles, point defence, electronic warfare and critical hits. GM-operated, no install required." />
+    <meta name="theme-color" content="#14110c" />
+    <link rel="canonical" href="https://tac.nav-fi-3.space/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tac.nav-fi-3.space/" />
+    <meta property="og:title" content="TAC &amp; LOCK · 2300AD Space Combat Simulator" />
+    <meta property="og:description" content="Free browser-based virtual tabletop for 2300AD starship combat. Range bands, firing solutions, drones, point defence, electronic warfare and critical hits. No install required." />
+    <meta property="og:site_name" content="TAC &amp; LOCK" />
+    <meta property="og:image" content="https://tac.nav-fi-3.space/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="TAC &amp; LOCK · 2300AD Space Combat Simulator" />
+    <meta name="twitter:description" content="Free browser-based VTT for 2300AD starship combat. Range bands, firing solutions, drones, EW, criticals. No install required." />
+    <meta name="twitter:image" content="https://tac.nav-fi-3.space/og-image.png" />
+
+    <!-- Structured data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "TAC & LOCK",
+      "alternateName": "Tac and Lock",
+      "url": "https://tac.nav-fi-3.space/",
+      "description": "Free browser-based virtual tabletop for 2300AD starship combat, with range-band movement, three-step firing solutions, drones and missiles, point defence, electronic warfare and critical hits.",
+      "applicationCategory": "GameApplication",
+      "genre": "Tabletop role-playing game utility",
+      "operatingSystem": "Any (web browser)",
+      "browserRequirements": "Requires JavaScript and a modern browser",
+      "inLanguage": "en",
+      "image": "https://tac.nav-fi-3.space/og-image.png",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
   </head>
   <body>
     <!-- SVG filter for logo gravitational lens distortion — referenced via CSS url(#logo-lens) -->
@@ -29,7 +68,31 @@
         </filter>
       </defs>
     </svg>
-    <div id="root"></div>
+    <!-- Static fallback for crawlers (phase-1 HTML indexing). React replaces the contents of #root on mount. -->
+    <div id="root">
+      <main>
+        <h1>TAC &amp; LOCK — 2300AD Space Combat Simulator</h1>
+        <p>
+          TAC &amp; LOCK is a free, browser-based virtual tabletop (VTT) for 2300AD starship combat.
+          It is GM-operated and designed for shared-screen sessions: no install, no account, no
+          server — everything runs locally in your browser.
+        </p>
+        <h2>Features</h2>
+        <ul>
+          <li>Range-band combat across seven distance bands, from Adjacent to Distant</li>
+          <li>Opposed Pilot checks to open and close the distance between ships</li>
+          <li>Three-step firing solution: sensor operator, pilot and gunner</li>
+          <li>Individually tracked drones and missiles, with point defence</li>
+          <li>Crew roles and actions, electronic warfare and sensor locks</li>
+          <li>Critical hits and damage tracking across eleven ship systems</li>
+          <li>JSON import and export of ship profiles and battle state</li>
+        </ul>
+        <p>
+          Read the <a href="/field-manual.pdf">Field Manual (PDF)</a> for the complete user guide.
+        </p>
+        <noscript>TAC &amp; LOCK requires JavaScript to run.</noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
