@@ -7,6 +7,12 @@ ___
 
 ## [Unreleased]
 
+___
+
+## [1.7.5] — 2026-12-17
+
+Drone and ship-card audit fixes.
+
 ### Fixed
 
 - **[#96](https://github.com/wolfmanIII/tac-and-lock/issues/96)** — Drones aimed at a destroyed ship now go inert instead of staying "IN RANGE" and attackable until their endurance runs out.

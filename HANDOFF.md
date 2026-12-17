@@ -6,9 +6,9 @@
 
 ## Stato Attuale
 
-**Versione**: 1.7.4
+**Versione**: 1.7.5
 
-**Test**: 632 unit test (Vitest, 8 file) e 269 test E2E (Playwright, 14 spec file) — entrambe
+**Test**: 632 unit test (Vitest, 8 file) e 271 test E2E (Playwright, 14 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
 
 **Issue tracker**: nessuna issue aperta. **Sesto e settimo audit (2026-12-15/16)**: #85–89,
@@ -29,6 +29,8 @@ a inizio round), quindi gateare il bottone manda la battaglia in deadlock.
 **Due scelte di modello chiuse (v1.7.3)**: #94 — i droni di una nave distrutta
 perdono il controllo (B3 p.53); #95 — il bersaglio può fare Open contro un drone con check
 contrapposto (B3 p.54–55). Regola su `ownerBand`: vedi nota sotto.
+
+**v1.7.5**: audit di `ShipBentoCard`/`DroneTracker` — #96 (droni verso nave distrutta diventano inerti), #97 (`DroneTracker`: endurance residua, flag lag DM−1, label fasce), #98 (heat crit consumati per step via `resolveHeatCrit`, guard NaN su `HullBar`, mappe abbreviazioni crit). Test: 632 unit, 271 E2E. `field-manual.pdf` da rigenerare.
 
 **v1.7.4**: il DM di Commands (B3 p.54) ora vale per ogni check del ruolo
 destinatario; un drone che chiude con check Pilot fa crescere `ownerBand` (decisione di progetto,
