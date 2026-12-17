@@ -10,6 +10,7 @@ ___
 ### Fixed
 
 - **[#96](https://github.com/wolfmanIII/tac-and-lock/issues/96)** — Drones aimed at a destroyed ship now go inert instead of staying "IN RANGE" and attackable until their endurance runs out.
+- **[#97](https://github.com/wolfmanIII/tac-and-lock/issues/97)** — `DroneTracker` shows remaining endurance rounds and the lightspeed-lag DM−1 flag (owner at Long or beyond, B3 p.55) per drone, prints band labels (`Very Long`) instead of ids, and gains `motion-reduce`, an `aria-label` on the in-range button and a narrow store selector.
 
 ___
 

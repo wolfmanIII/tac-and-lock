@@ -80,7 +80,7 @@ src/
 │   │   └── useProfileImport.js   ← Hook: import profiles from file
 │   ├── battle/
 │   │   ├── BattleView.jsx        ← Layout principale: fascie + bento cards per nave
-│   │   ├── ShipBentoCard.jsx     ← Card nave: hull bar, TAC Speed, SIG effettiva, critici, droni ETA
+│   │   ├── ShipBentoCard.jsx     ← Card nave: hull bar, TAC Speed, SIG effettiva, critici
 │   │   └── DroneTracker.jsx      ← Droni/missili individuali in volo o in range (no salvo)
 │   ├── modals/
 │   │   ├── Modal.jsx             ← Generic modal wrapper
