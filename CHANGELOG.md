@@ -7,6 +7,12 @@ ___
 
 ## [Unreleased]
 
+___
+
+## [1.7.4] — 2026-12-17
+
+Captain's Command scope and drone owner distance.
+
 ### Fixed
 
 - Captain's Command DM (B3 p.54) now applies to every check of the targeted role, not only Gunner, Evade and Open/Close: Sensor and Pilot steps (ship and drone), Engineer assists, Point Defence, Operate UTES Array, Crew Action checks and Boarding totals.

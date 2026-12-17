@@ -1,12 +1,12 @@
 # TAC & LOCK — Handoff Document
 
-> Stato del progetto al 2026-12-16. Da leggere all'inizio di ogni nuova sessione prima di iniziare.
+> Stato del progetto al 2026-12-17. Da leggere all'inizio di ogni nuova sessione prima di iniziare.
 
 ---
 
 ## Stato Attuale
 
-**Versione**: 1.7.3
+**Versione**: 1.7.4
 
 **Test**: 632 unit test (Vitest, 8 file) e 269 test E2E (Playwright, 14 spec file) — entrambe
 le suite eseguite in questa sessione, tutte verdi.
@@ -30,10 +30,10 @@ a inizio round), quindi gateare il bottone manda la battaglia in deadlock.
 perdono il controllo (B3 p.53); #95 — il bersaglio può fare Open contro un drone con check
 contrapposto (B3 p.54–55). Regola su `ownerBand`: vedi nota sotto.
 
-**Dopo la v1.7.3 (non rilasciato)**: il DM di Commands (B3 p.54) ora vale per ogni check del ruolo
+**v1.7.4**: il DM di Commands (B3 p.54) ora vale per ogni check del ruolo
 destinatario; un drone che chiude con check Pilot fa crescere `ownerBand` (decisione di progetto,
 B3 non definisce la geometria). Test: 632 unit (8 file), 269 E2E (14 spec file). `field-manual.pdf` da
-rigenerare al prossimo rilascio.
+rigenerare.
 
 **Quinto audit rules-fidelity (2026-12-15)**: issue #79–84
 tutte risolte e rilasciate come v1.7.0 (2026-12-15). Bug grave trovato anche
