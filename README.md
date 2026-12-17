@@ -5,6 +5,8 @@
 > Virtual tabletop tool for **2300AD** space combat (Mongoose Publishing, 2021).  
 > GM-operated · browser-only · no installation required.
 
+→ [Live app](https://tac.nav-fi-3.space)
+
 Implements the starship combat rules from **2300AD Core Book 3: Vehicles and Spacecraft** (pp.52–62) as primary source, with Traveller 2022 Core Rulebook used only for internal critical hit tables (p.158–159) and weapon traits (p.75).
 
 ---
@@ -55,6 +57,19 @@ For a production build:
 npm run build
 npm run preview
 ```
+
+---
+
+## Deployment
+
+The live app ([tac.nav-fi-3.space](https://tac.nav-fi-3.space)) is hosted on Netlify. Deploys are **manual** — pushing to `main` does **not** publish a new version, and every deploy consumes Netlify credits, so release one batch of changes at a time.
+
+```bash
+npm run lint && npm test && npm run build      # all green first
+npx netlify-cli deploy --prod --dir=dist       # publish the build
+```
+
+The site is linked through the local, git-ignored `.netlify/state.json` (run `npx netlify-cli login` and `npx netlify-cli link` on a new machine). After the deploy, check that the Dashboard badge on the live site shows the new version.
 
 ---
 

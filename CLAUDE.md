@@ -176,6 +176,11 @@ I colori semantici (`red`/`amber`/`emerald`/`violet` per danno/successo/warning/
 - `jump` → `stutterwarp` (rating motore stutterwarp)
 - Critical tracks: 11 sistemi — `sensors`, `powerPlant`, `fuel`, `weapon`, `armour`, `hull`, `reactionDrive`, `cargo`, `stutterwarpDrive`, `crew`, `bridge` (nessun `jumpDrive`/`mDrive` — vedi Internal Critical Hits sopra)
 
+## DEPLOYMENT
+
+- Hosting is Netlify and the deploy is **manual** — `git push` does NOT deploy. Each deploy costs credits: one deploy per release, never deploy unless asked.
+- Flow: `npm run lint && npm test && npm run build` green → `npx netlify-cli deploy --prod --dir=dist` (site linked via gitignored `.netlify/state.json`, auth in `~/.config/netlify`) → check the live bundle shows the new `vX.Y.Z` (Dashboard badge) at <https://tac.nav-fi-3.space>.
+
 ## DOCUMENTATION
 
 - Code: JSDoc on hooks and complex functions (English, technical tone).

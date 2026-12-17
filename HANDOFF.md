@@ -195,4 +195,10 @@ mai discusse con l'utente:
   con replace_all cieco — rischio di toccare dipendenze omonime), `README.md`, `doc/field-manual.md`
   (header **e** footer — il footer era rimasto a v1.4.0 mentre l'header era già a 1.5.0, drift da
   correggere sempre insieme), `CHANGELOG.md` (Keep a Changelog) — vedi `feedback_release_workflow`
+- Hosting: Netlify, sito `tac-and-lock` collegato solo via CLI (nessun repo GitHub), dominio
+  `tac.nav-fi-3.space` (CNAME in Google Cloud DNS, zona `nav-fi-3-space`). Deploy **manuale**:
+  `npx netlify-cli deploy --prod --dir=dist` dopo lint/test/build verdi; il push non deploya.
+  `netlify.toml` contiene build config + 301 da `tac-and-lock.netlify.app` al dominio custom.
+  SEO (meta, JSON-LD, fallback statico in `#root`, robots, sitemap, og-image) in `index.html` e
+  `public/`
   in memoria
