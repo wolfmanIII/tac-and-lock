@@ -997,6 +997,37 @@ test.describe('Drone control lost with its owner', () => {
   })
 })
 
+test.describe('Drone target destroyed (#96)', () => {
+  test('a drone aimed at a destroyed ship goes inert and leaves the tracker', async ({ page }) => {
+    await clearAppState(page)
+    await gotoBattle(page)
+    await addShipsToStore(page, [
+      { name: 'ISV-2 Trilon', faction: 'players', weapons: [] },
+      { name: 'Kaefer Geist', faction: 'npc', weapons: [] },
+    ])
+    await startCombat(page)
+    await page.evaluate(() => {
+      const store = window.__ZUSTAND_BATTLE_STORE__
+      const [a, b] = store.getState().ships
+      store.setState({ drones: [{
+        id: 'd1', ownerId: a.id, targetId: b.id, weaponId: 'ritage1', currentBand: 'Close', ownerBand: 'Adjacent',
+        roundsElapsed: 0, enduranceRounds: 60, shotsRemaining: 5, destroyed: false, detonated: false, launchedRound: 1,
+      }] })
+    })
+    await expect(page.getByText(/Ritage-1.*IN RANGE/)).toBeVisible()
+
+    await page.evaluate(() => {
+      const store = window.__ZUSTAND_BATTLE_STORE__
+      store.getState().applyDamage(store.getState().ships[1].id, 9999)
+    })
+
+    expect((await droneState(page)).detonated).toBe(true)
+    await expect(page.getByText(/Ritage-1.*IN RANGE/)).toHaveCount(0)
+    const log = await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().log.map((e) => e.message))
+    expect(log).toContain('Ritage-1 Combat Drone: target destroyed — drone inert.')
+  })
+})
+
 test.describe('Open against an incoming drone', () => {
   // Own check: dice + Pilot 2 + TAC 4 = +6. Drone: dice + remote ops 2 + TAC 3 + DM+2 = +7.
   test.beforeEach(async ({ page }) => {

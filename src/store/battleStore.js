@@ -730,8 +730,9 @@ export const useBattleStore = create((set, get) => {
 
         // Drones are "operated from a ship" (2300AD B3 p.53): a destroyed owner leaves no
         // Remote Pilot, so its drones go inert. B3 sources no control hand-off to an ally. // issue #94
+        // A drone whose target is destroyed has nothing left to engage: it goes inert too. // issue #96
         const lostDrones = isDestroyed
-          ? get().drones.filter((d) => d.ownerId === shipId && isDroneActive(d))
+          ? get().drones.filter((d) => (d.ownerId === shipId || d.targetId === shipId) && isDroneActive(d))
           : []
         const lostIds = new Set(lostDrones.map((d) => d.id))
 
@@ -749,7 +750,9 @@ export const useBattleStore = create((set, get) => {
               : `${ship.profile.name} takes ${netDamage} hull damage (${newHull}/${ship.hullPoints} remaining).`,
           }), ...lostDrones.map((d) => makeLogEntry({
             round, phase, type: 'action', shipId,
-            message: `${WEAPONS[d.weaponId]?.name ?? d.weaponId}: control lost — owner destroyed.`,
+            message: d.ownerId === shipId
+              ? `${WEAPONS[d.weaponId]?.name ?? d.weaponId}: control lost — owner destroyed.`
+              : `${WEAPONS[d.weaponId]?.name ?? d.weaponId}: target destroyed — drone inert.`,
           }))],
         }))
       },

@@ -7,6 +7,10 @@ ___
 
 ## [Unreleased]
 
+### Fixed
+
+- **[#96](https://github.com/wolfmanIII/tac-and-lock/issues/96)** — Drones aimed at a destroyed ship now go inert instead of staying "IN RANGE" and attackable until their endurance runs out.
+
 ___
 
 ## [1.7.4] — 2026-12-17
