@@ -314,6 +314,31 @@ export const CRITICAL_HIT_SYSTEM_LABELS = {
   bridge:           'Bridge',
 }
 
+/** Short badge labels for internal critical systems (explicit, not label.slice). */
+export const CRITICAL_HIT_SYSTEM_ABBR = {
+  sensors:          'SENS',
+  powerPlant:       'POWR',
+  fuel:             'FUEL',
+  weapon:           'WEAP',
+  armour:           'ARMO',
+  hull:             'HULL',
+  reactionDrive:    'REAC',
+  cargo:            'CARG',
+  stutterwarpDrive: 'STUT',
+  crew:             'CREW',
+  bridge:           'BRID',
+}
+
+/** Short badge labels for surface fixture systems. */
+export const SURFACE_FIXTURE_SYSTEM_ABBR = {
+  fireControl:    'FCS',
+  surfaceWeapon:  'WEP',
+  surfaceSensors: 'SEN',
+  radiator:       'RAD',
+  dischargeVanes: 'DIS',
+  otherSystem:    'OTH',
+}
+
 /** Display labels for surface fixture systems. */
 export const SURFACE_FIXTURE_SYSTEM_LABELS = {
   fireControl:    'Fire Control',

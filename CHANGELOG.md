@@ -11,6 +11,7 @@ ___
 
 - **[#96](https://github.com/wolfmanIII/tac-and-lock/issues/96)** — Drones aimed at a destroyed ship now go inert instead of staying "IN RANGE" and attackable until their endurance runs out.
 - **[#97](https://github.com/wolfmanIII/tac-and-lock/issues/97)** — `DroneTracker` shows remaining endurance rounds and the lightspeed-lag DM−1 flag (owner at Long or beyond, B3 p.55) per drone, prints band labels (`Very Long`) instead of ids, and gains `motion-reduce`, an `aria-label` on the in-range button and a narrow store selector.
+- **[#98](https://github.com/wolfmanIII/tac-and-lock/issues/98)** — Heat crits owed are consumed one at a time as each step of the crit modal finishes (new `resolveHeatCrit`), so closing the chain midway no longer loses the unresolved ones. `HullBar` no longer renders `width: NaN%` on old saves missing `currentHull`/`hullPoints`. Crit badges use explicit abbreviation maps (surface `surfaceWeapon`/`surfaceSensors` both rendered `SUR` before) and `ShipBentoCard` uses narrow `useUIStore` selectors.
 
 ___
 

@@ -62,7 +62,7 @@ export function DroneTracker() {
           <button
             key={d.id}
             className="flex items-center gap-1.5 text-xs font-mono bg-red-950 border border-red-600 rounded px-2 py-0.5 hover:bg-red-900 transition-colors animate-pulse motion-reduce:animate-none"
-            aria-label={`Resolve ${WEAPONS[d.weaponId]?.name ?? d.weaponId} attack: ${shipName(d.ownerId)} to ${shipName(d.targetId)}`}
+            aria-label={`${WEAPONS[d.weaponId]?.name ?? d.weaponId} IN RANGE, resolve attack: ${shipName(d.ownerId)} to ${shipName(d.targetId)}`}
             onClick={() => openModal('drone-attack', { droneId: d.id })}
           >
             <span className="text-red-400">💥</span>

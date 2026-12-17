@@ -1057,6 +1057,18 @@ export const useBattleStore = create((set, get) => {
     }),
 
     /**
+     * Consume the first pending heat-crit reason once its critical step is finished (applied or
+     * skipped) — so closing the chained crit modal midway leaves the unresolved ones owed.
+     * // 2300AD B3 p.57–58, issue #98
+     * @param {string} shipId
+     */
+    resolveHeatCrit: wh((shipId) => !!get().ships.find((s) => s.id === shipId)?.pendingHeatCrits?.length, (shipId) => {
+      set((s) => ({
+        ships: s.ships.map((sh) => sh.id !== shipId ? sh : { ...sh, pendingHeatCrits: sh.pendingHeatCrits.slice(1) }),
+      }))
+    }),
+
+    /**
      * Reduce current armour (from armour critical hit effects).
      * @param {string} shipId
      * @param {number} reduction

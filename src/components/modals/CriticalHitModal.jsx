@@ -245,11 +245,14 @@ export function CriticalHitModal({ payload, onClose }) {
   const { shipId, mode = 'internal', effect, source, queue = [], step = 0 } = payload ?? {}
   const ships     = useBattleStore((s) => s.ships)
   const openModal = useUIStore((s) => s.openModal)
+  const resolveHeatCrit = useBattleStore((s) => s.resolveHeatCrit)
   const ship      = ships.find((s) => s.id === shipId)
 
   // One attack can trigger Surface Fixture then an internal crit — separate rolls, chained
   // through the payload queue. // 2300AD B3 p.58, issue #79
   function onFinish() {
+    // Heat steps are consumed one by one as they finish, not when the chain opens. // issue #98
+    if (source === 'heat') resolveHeatCrit(shipId)
     if (queue.length > 0) {
       openModal('critical-hit', { shipId, ...queue[0], queue: queue.slice(1), step: step + 1 })
     } else {

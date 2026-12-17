@@ -146,7 +146,10 @@ test.describe('Heat crit reminders // issue #82', () => {
 
     await page.getByRole('button', { name: 'ROLL CRIT' }).click()
     await expect(page.getByText('HEAT — INTERNAL CRITICAL')).toBeVisible()
-    await expect(page.getByText('HEAT CRIT OWED')).not.toBeVisible() // reminder cleared once rolled
+    // Reminder stays owed until the step is finished — closing midway must not lose it. // issue #98
+    await expect(page.getByText('HEAT CRIT OWED ×1')).toBeVisible()
+    await page.getByRole('button', { name: 'SKIP', exact: true }).click()
+    await expect(page.getByText('HEAT CRIT OWED')).not.toBeVisible()
   })
 
   test('failing radiator (4th hit) owes a crit each round and WAIVE clears it', async ({ page }) => {
@@ -165,7 +168,20 @@ test.describe('Heat crit reminders // issue #82', () => {
     await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
     await expect(page.getByText('HEAT CRIT OWED ×2')).toBeVisible()
     await page.getByRole('button', { name: 'ROLL CRIT' }).click()
-    await expect(page.getByRole('button', { name: /SKIP → NEXT CRITICAL/ })).toBeVisible()
+    await expect(page.getByText('HEAT CRIT OWED ×2')).toBeVisible()
+    await page.getByRole('button', { name: /SKIP → NEXT CRITICAL/ }).click()
+    // First step finished: one reason consumed, the second is still owed.
+    await expect(page.getByText('HEAT CRIT OWED ×1')).toBeVisible()
+    await page.getByRole('button', { name: 'SKIP', exact: true }).click()
+    await expect(page.getByText('HEAT CRIT OWED')).not.toBeVisible()
+  })
+
+  test('closing the heat crit chain midway keeps the unresolved crits owed', async ({ page }) => {
+    const shipId = await addShipWith(page, { retract: true, radiatorHits: 4 })
+    await page.evaluate(() => window.__ZUSTAND_BATTLE_STORE__.getState().startNextRound())
+    await page.getByRole('button', { name: 'ROLL CRIT' }).click()
+    await page.keyboard.press('Escape')
+    expect(await page.evaluate((id) => window.__ZUSTAND_BATTLE_STORE__.getState().ships.find((s) => s.id === id).pendingHeatCrits.length, shipId)).toBe(2)
   })
 })
 

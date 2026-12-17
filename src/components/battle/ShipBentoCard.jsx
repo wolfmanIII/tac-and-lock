@@ -1,7 +1,7 @@
 import { useUIStore } from '../../store/uiStore.js'
 import { useBattleStore } from '../../store/battleStore.js'
 import { FACTION_COLOR } from '../../data/factions.js'
-import { CRITICAL_HIT_SYSTEM_LABELS, SURFACE_FIXTURE_SYSTEM_LABELS } from '../../data/criticalHits.js'
+import { CRITICAL_HIT_SYSTEM_ABBR, CRITICAL_HIT_SYSTEM_LABELS, SURFACE_FIXTURE_SYSTEM_ABBR, SURFACE_FIXTURE_SYSTEM_LABELS } from '../../data/criticalHits.js'
 import { Tooltip } from '../ui/Tooltip.jsx'
 import { computeEffectiveSignature } from '../../utils/combat.js'
 import { useShipTokenIcon } from './useShipTokenIcon.js'
@@ -9,7 +9,10 @@ import { useShipTokenIcon } from './useShipTokenIcon.js'
 const SEV_COLOR = ['', 'text-amber-300', 'text-amber-400', 'text-orange-400', 'text-orange-500', 'text-red-500', 'text-red-600']
 
 function HullBar({ current, max }) {
-  const pct = max > 0 ? Math.max(0, current / max) : 0
+  // Old saves can lack currentHull/hullPoints — never emit width: NaN%. // issue #98
+  const safeCur = Number.isFinite(current) ? current : 0
+  const safeMax = Number.isFinite(max) ? max : 0
+  const pct = safeMax > 0 ? Math.min(1, Math.max(0, safeCur / safeMax)) : 0
   const color = pct > 0.5 ? 'bg-emerald-500' : pct > 0.25 ? 'bg-amber-500' : 'bg-red-500'
   return (
     <div className="flex items-center gap-2">
@@ -17,14 +20,15 @@ function HullBar({ current, max }) {
         <div className={`h-full ${color} transition-all duration-300`} style={{ width: `${pct * 100}%` }} />
       </div>
       <span className="text-xs font-mono text-gunmetal-300 w-12 text-right shrink-0">
-        {current}/{max}
+        {safeCur}/{safeMax}
       </span>
     </div>
   )
 }
 
 export function ShipBentoCard({ ship }) {
-  const { openModal, showContextMenu } = useUIStore()
+  const openModal       = useUIStore((s) => s.openModal)
+  const showContextMenu = useUIStore((s) => s.showContextMenu)
   const phase             = useBattleStore((s) => s.phase)
   const initiativeOrder   = useBattleStore((s) => s.initiativeOrder)
   const currentActorIndex = useBattleStore((s) => s.currentActorIndex)
@@ -44,8 +48,8 @@ export function ShipBentoCard({ ship }) {
   // reason, chained through the modal queue. Power isn't tracked, so the GM can also waive. // B3 p.57–58, issue #82
   const heatCrits = isDestroyed ? [] : (ship.pendingHeatCrits ?? [])
   function rollHeatCrits() {
+    // Reasons are consumed by the modal as each step finishes (resolveHeatCrit), not here. // issue #98
     const [first, ...rest] = heatCrits.map(() => ({ mode: 'internal', effect: 0, source: 'heat' }))
-    dismissHeatCrit(ship.id)
     openModal('critical-hit', { shipId: ship.id, ...first, queue: rest, step: 0 })
   }
 
@@ -173,7 +177,7 @@ export function ShipBentoCard({ ship }) {
           {activeSurface.map(([sys, hits]) => (
             <Tooltip key={sys} content={`${SURFACE_FIXTURE_SYSTEM_LABELS[sys]}: ${hits} hit${hits !== 1 ? 's' : ''}`}>
               <span className="text-[10px] font-mono border border-amber-800/50 text-amber-400 rounded px-1">
-                {SURFACE_FIXTURE_SYSTEM_LABELS[sys]?.slice(0, 3).toUpperCase()} ×{hits}
+                {SURFACE_FIXTURE_SYSTEM_ABBR[sys] ?? sys} ×{hits}
               </span>
             </Tooltip>
           ))}
@@ -186,7 +190,7 @@ export function ShipBentoCard({ ship }) {
           {activeCrits.map(([sys, sev]) => (
             <Tooltip key={sys} content={`${CRITICAL_HIT_SYSTEM_LABELS[sys]}: severity ${sev}`}>
               <span className={`text-[10px] font-mono border border-current/30 rounded px-1 ${SEV_COLOR[sev] ?? 'text-amber-300'}`}>
-                {CRITICAL_HIT_SYSTEM_LABELS[sys]?.slice(0, 4).toUpperCase()} {sev}
+                {CRITICAL_HIT_SYSTEM_ABBR[sys] ?? sys} {sev}
               </span>
             </Tooltip>
           ))}
